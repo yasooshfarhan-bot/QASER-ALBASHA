@@ -12,6 +12,8 @@ $h = @'
     button { border: none; background: #2c3e50; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 11px; }
     button:hover, button.active { background: #c0392b; }
     #dims { font-size: 11.5px; color: #333; background: #f4f1ea; padding: 7px 10px; border-radius: 6px; border-right: 3px solid #b59b72; line-height: 1.6; }
+    /* منع تداخل لوحة lil-gui مع صندوق المعلومات */
+    .lil-gui.root { top: 14px !important; left: 14px !important; right: auto !important; max-height: calc(100vh - 28px); overflow-y: auto; z-index: 20; }
   </style>
   <script src="three.min.js"></script>
   <script src="OrbitControls.js"></script>
@@ -61,6 +63,9 @@ $h = @'
     for(let x=0; x<128; x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,128); ctx.stroke(); }
     const stoneTex = new THREE.CanvasTexture(cv);
     stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping; stoneTex.repeat.set(4, 3);
+    stoneTex.minFilter = THREE.LinearMipmapLinearFilter;
+    stoneTex.magFilter = THREE.LinearFilter;
+    stoneTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, side: THREE.DoubleSide });
     const archMat = new THREE.MeshStandardMaterial({ color: 0xc5b293, roughness: 0.7, side: THREE.DoubleSide });
@@ -97,10 +102,10 @@ $h = @'
       const totW = params.liwanW + params.sideW * 2, d = params.depth, h = params.height, t = params.wallT;
       const archH = roundVal((params.liwanW / 2) * Math.sqrt(3));
 
-    document.getElementById('dims').innerHTML =
-  '<b>المعطيات المعمارية (حجر جيري):</b><br>' +
-  '• عرض الليوان: ' + params.liwanW + 'م | ارتفاع القوس: ' + archH + 'م<br>' +
-  '• مساحة الليوان: ' + roundVal(params.liwanW * d) + 'م² | سماكة الجدار: ' + t + 'م';
+      document.getElementById('dims').innerHTML =
+        '<b>المعطيات المعمارية (حجر جيري):</b><br>' +
+        '• عرض الليوان: ' + params.liwanW + 'م | ارتفاع القوس: ' + archH + 'م<br>' +
+        '• مساحة الليوان: ' + roundVal(params.liwanW * d) + 'م² | سماكة الجدار: ' + t + 'م';
 
       const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.8, 0.4, d + 1.6), floorMat);
       base.position.set(0, 0.2, 0.4); base.receiveShadow = true; house.add(base);
