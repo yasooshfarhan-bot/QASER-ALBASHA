@@ -1,0 +1,1 @@
+import tkinter as tk, math; r=tk.Tk(); r.title("Liwan"); r.geometry("300x160"); tk.Label(r,text="Width:").pack(); w=tk.Entry(r); w.insert(0,"4.5"); w.pack(); res=tk.Label(r,fg="blue"); tk.Button(r,text="Calc Arch",bg="green",fg="white",command=lambda:res.config(text=f"Arch Height: {round((float(w.get())/2)*math.sqrt(3),2)} m")).pack(pady=8); res.pack(); r.mainloop()
