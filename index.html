@@ -2,89 +2,181 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>Liwan 3D | בית ליוואן</title>
+  <title>بيت الليوان المعماري 3D | בית ליוואן</title>
   <style>
-    body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
-    #info { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.92); padding: 12px 16px; border-radius: 8px; z-index: 10; }
+    body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #1e272e; }
+    #hud { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.94); padding: 12px 16px; border-radius: 10px; z-index: 10; box-shadow: 0 4px 15px rgba(0,0,0,0.2); max-width: 310px; }
+    #hud h3 { margin: 0 0 8px; font-size: 15px; color: #1e272e; }
+    .btns { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    button { border: none; background: #2c3e50; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+    button:hover, button.active { background: #c0392b; }
+    #dims { font-size: 11.5px; color: #333; background: #f4f1ea; padding: 7px 10px; border-radius: 6px; border-right: 3px solid #b59b72; line-height: 1.6; }
   </style>
   <script src="three.min.js"></script>
   <script src="OrbitControls.js"></script>
   <script src="lil-gui.min.js"></script>
 </head>
 <body>
-  <div id="info"><b>بيت الليوان 3D | בית ליוואן</b><br><small>اسحب للدوران • استخدم أشرطة التمرير لتعديل البيت</small></div>
+  <div id="hud">
+    <h3>بيت الليوان التقليدي | בית ליוואן</h3>
+    <div class="btns">
+      <button onclick="setView('3d')">منظور 3D</button>
+      <button onclick="setView('plan')">مسقط (תוכנית)</button>
+      <button onclick="setView('front')">واجهة (חזית)</button>
+      <button id="secBtn" onclick="toggleSection()">مقطع (חתך)</button>
+    </div>
+    <div id="dims"></div>
+  </div>
   <script>
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdce6f0);
+    scene.background = new THREE.Color(0xdbe6f0);
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(12, 10, 14);
+
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.localClippingEnabled = true;
     document.body.appendChild(renderer.domElement);
+
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const dl = new THREE.DirectionalLight(0xfff5e4, 1);
-    dl.position.set(10, 18, 12);
-    scene.add(dl);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);
+    sun.position.set(12, 20, 14);
+    sun.castShadow = true;
+    scene.add(sun);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc2b280 }));
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.5);
+    let sectionActive = false;
+
+    // خامة حجرية إجرائية خفيفة بدون صور خارجية
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#e5dccb'; ctx.fillRect(0,0,128,128);
+    ctx.strokeStyle = '#cbbba0'; ctx.lineWidth = 2;
+    for(let y=0; y<128; y+=32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(128,y); ctx.stroke(); }
+    for(let x=0; x<128; x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,128); ctx.stroke(); }
+    const stoneTex = new THREE.CanvasTexture(cv);
+    stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping; stoneTex.repeat.set(4, 3);
+
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, side: THREE.DoubleSide });
+    const archMat = new THREE.MeshStandardMaterial({ color: 0xc5b293, roughness: 0.7, side: THREE.DoubleSide });
+    const vaultMat = new THREE.MeshStandardMaterial({ color: 0xf2ece1, roughness: 0.9, side: THREE.DoubleSide });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x9c8970, roughness: 0.8 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: 0.3 });
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc8b994 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
     const house = new THREE.Group();
     scene.add(house);
-    const stone = new THREE.MeshStandardMaterial({ color: 0xe6dcc8 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0xc8b89a });
-    const floor = new THREE.MeshStandardMaterial({ color: 0x9e8c74 });
 
-    const params = { liwanW: 4.4, sideW: 3.2, depth: 5.5, height: 4.2, wallT: 0.6, wireframe: false };
+    const params = { liwanW: 4.6, sideW: 3.4, depth: 5.8, height: 4.5, wallT: 0.65, showVault: true, wireframe: false };
+
+    function setView(v) {
+      if (v === '3d') camera.position.set(12, 10, 14);
+      if (v === 'plan') camera.position.set(0, 20, 0.1);
+      if (v === 'front') camera.position.set(0, 3.2, 16);
+      controls.target.set(0, 2, 0); controls.update();
+    }
+
+    function toggleSection() {
+      sectionActive = !sectionActive;
+      document.getElementById('secBtn').classList.toggle('active', sectionActive);
+      const planes = sectionActive ? [clipPlane] : [];
+      [stoneMat, archMat, vaultMat, floorMat, glassMat].forEach(m => m.clippingPlanes = planes);
+    }
 
     function build() {
       while (house.children.length) house.remove(house.children[0]);
-      stone.wireframe = trim.wireframe = params.wireframe;
+      [stoneMat, archMat, vaultMat].forEach(m => m.wireframe = params.wireframe);
+
       const totW = params.liwanW + params.sideW * 2, d = params.depth, h = params.height, t = params.wallT;
+      const archH = roundVal((params.liwanW / 2) * Math.sqrt(3));
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.6, 0.4, d + 1.4), floor);
-      base.position.set(0, 0.2, 0.4); house.add(base);
+      document.getElementById('dims').innerHTML =
+        <b>المعطيات المعمارية (حجر جيري):</b><br> +
+        • عرض الليوان: ${params.liwanW}م | ارتفاع القوس: ${archH}م<br> +
+        • مساحة الليوان: ${roundVal(params.liwanW * d)}م² | سماكة الجدار: ${t}م;
 
-      const step = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW, 0.2, 0.8), trim);
-      step.position.set(0, 0.1, d / 2 + 1.2); house.add(step);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.8, 0.4, d + 1.6), floorMat);
+      base.position.set(0, 0.2, 0.4); base.receiveShadow = true; house.add(base);
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(totW, h, t), stone);
-      back.position.set(0, h / 2 + 0.4, -d / 2 + t / 2); house.add(back);
+      for (let i = 0; i < 2; i++) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + 0.4 - i*0.3, 0.2, 0.5), archMat);
+        st.position.set(0, 0.1 + i*0.2, d/2 + 1.3 - i*0.4); house.add(st);
+      }
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(totW, h, t), stoneMat);
+      back.position.set(0, h/2 + 0.4, -d/2 + t/2); back.castShadow = true; house.add(back);
 
       [-1, 1].forEach(s => {
-        const w1 = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stone);
-        w1.position.set(s * (totW / 2 - t / 2), h / 2 + 0.4, 0); house.add(w1);
-        const w2 = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stone);
-        w2.position.set(s * (params.liwanW / 2 + t / 2), h / 2 + 0.4, 0); house.add(w2);
-        const w3 = new THREE.Mesh(new THREE.BoxGeometry(params.sideW, h, t), stone);
-        w3.position.set(s * (params.liwanW / 2 + params.sideW / 2), h / 2 + 0.4, d / 2 - t / 2); house.add(w3);
+        const cx = s * (params.liwanW/2 + params.sideW/2);
+        const wOut = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
+        wOut.position.set(s * (totW/2 - t/2), h/2 + 0.4, 0); wOut.castShadow = true; house.add(wOut);
+
+        const wIn = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
+        wIn.position.set(s * (params.liwanW/2 + t/2), h/2 + 0.4, 0); wIn.castShadow = true; house.add(wIn);
+
+        const wFront = new THREE.Mesh(new THREE.BoxGeometry(params.sideW, h, t), stoneMat);
+        wFront.position.set(cx, h/2 + 0.4, d/2 - t/2); wFront.castShadow = true; house.add(wFront);
+
+        // نافذة مزدوجة بإطار حجري
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, t + 0.08), archMat);
+        winFrame.position.set(cx, h*0.48 + 0.4, d/2 - t/2); house.add(winFrame);
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.5, t + 0.12), glassMat);
+        winGlass.position.set(cx, h*0.48 + 0.4, d/2 - t/2); house.add(winGlass);
+
+        // عمود وتاج حجري عند مدخل الليوان
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, h*0.55, 16), archMat);
+        col.position.set(s * (params.liwanW/2 - 0.15), (h*0.55)/2 + 0.4, d/2 - t/2); house.add(col);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.3, 0.65), archMat);
+        cap.position.set(s * (params.liwanW/2 - 0.15), h*0.55 + 0.4, d/2 - t/2); house.add(cap);
       });
 
+      // قوس الليوان المدبب
       const shape = new THREE.Shape();
-      const hw = params.liwanW / 2, sy = h * 0.55;
+      const hw = params.liwanW/2, sy = h * 0.55;
       shape.moveTo(-hw, 0); shape.lineTo(-hw, h); shape.lineTo(hw, h); shape.lineTo(hw, 0); shape.lineTo(hw, sy);
-      shape.quadraticCurveTo(hw * 0.85, h * 0.88, 0, h * 0.92);
+      shape.quadraticCurveTo(hw * 0.85, h * 0.88, 0, h * 0.93);
       shape.quadraticCurveTo(-hw * 0.85, h * 0.88, -hw, sy);
       shape.lineTo(-hw, 0);
-      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), trim);
-      arch.position.set(0, 0.4, d / 2 - t); house.add(arch);
+      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), archMat);
+      arch.position.set(0, 0.4, d/2 - t); arch.castShadow = true; house.add(arch);
 
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.35, d + 0.2), stone);
-      roof.position.set(0, h + 0.55, 0); house.add(roof);
+      // قبو متقاطع داخلي (Cross Vault)
+      if (params.showVault) {
+        const v1 = new THREE.Mesh(new THREE.CylinderGeometry(params.liwanW/2, params.liwanW/2, d - t, 24, 1, true, 0, Math.PI), vaultMat);
+        v1.rotation.z = Math.PI/2; v1.rotation.y = Math.PI/2;
+        v1.position.set(0, h*0.55 + 0.4, 0); house.add(v1);
+      }
+
+      // السقف المستوي + تصوينة حجرية
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.3, d + 0.2), stoneMat);
+      roof.position.set(0, h + 0.55, 0); roof.castShadow = true; house.add(roof);
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.45, 0.2), archMat);
+      parapet.position.set(0, h + 0.9, d/2); house.add(parapet);
     }
+
+    function roundVal(n) { return Math.round(n * 100) / 100; }
     build();
 
-    const gui = new lil.GUI({ title: 'أبعاد بيت الليوان' });
-    gui.add(params, 'liwanW', 3, 6.5, 0.1).name('عرض الليوان').onChange(build);
-    gui.add(params, 'sideW', 2.5, 5, 0.1).name('عرض الغرف').onChange(build);
-    gui.add(params, 'depth', 4, 8, 0.1).name('العمق').onChange(build);
-    gui.add(params, 'height', 3.2, 6, 0.1).name('الارتفاع').onChange(build);
-    gui.add(params, 'wallT', 0.4, 1, 0.05).name('سماكة الجدار').onChange(build);
-    gui.add(params, 'wireframe').name('هيكلي').onChange(build);
+    const gui = new lil.GUI({ title: 'التحكم البارامتري' });
+    gui.add(params, 'liwanW', 3.2, 6.5, 0.1).name('عرض الليوان (م)').onChange(build);
+    gui.add(params, 'sideW', 2.5, 5.0, 0.1).name('عرض الغرف (م)').onChange(build);
+    gui.add(params, 'depth', 4.2, 8.5, 0.1).name('عمق البيت (م)').onChange(build);
+    gui.add(params, 'height', 3.5, 6.2, 0.1).name('ارتفاع الطابق (م)').onChange(build);
+    gui.add(params, 'wallT', 0.45, 1.0, 0.05).name('سماكة الحجر (م)').onChange(build);
+    gui.add(params, 'showVault').name('إظهار القبو الداخلي').onChange(build);
+    gui.add(params, 'wireframe').name('عرض هيكلي').onChange(build);
 
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
     function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
     animate();
   </script>
