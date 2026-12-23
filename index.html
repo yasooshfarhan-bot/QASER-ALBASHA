@@ -1,0 +1,92 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Liwan 3D | בית ליוואן</title>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
+    #info { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.92); padding: 12px 16px; border-radius: 8px; z-index: 10; }
+  </style>
+  <script src="three.min.js"></script>
+  <script src="OrbitControls.js"></script>
+  <script src="lil-gui.min.js"></script>
+</head>
+<body>
+  <div id="info"><b>بيت الليوان 3D | בית ליוואן</b><br><small>اسحب للدوران • استخدم أشرطة التمرير لتعديل البيت</small></div>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdce6f0);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(12, 10, 14);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dl = new THREE.DirectionalLight(0xfff5e4, 1);
+    dl.position.set(10, 18, 12);
+    scene.add(dl);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc2b280 }));
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const house = new THREE.Group();
+    scene.add(house);
+    const stone = new THREE.MeshStandardMaterial({ color: 0xe6dcc8 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xc8b89a });
+    const floor = new THREE.MeshStandardMaterial({ color: 0x9e8c74 });
+
+    const params = { liwanW: 4.4, sideW: 3.2, depth: 5.5, height: 4.2, wallT: 0.6, wireframe: false };
+
+    function build() {
+      while (house.children.length) house.remove(house.children[0]);
+      stone.wireframe = trim.wireframe = params.wireframe;
+      const totW = params.liwanW + params.sideW * 2, d = params.depth, h = params.height, t = params.wallT;
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.6, 0.4, d + 1.4), floor);
+      base.position.set(0, 0.2, 0.4); house.add(base);
+
+      const step = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW, 0.2, 0.8), trim);
+      step.position.set(0, 0.1, d / 2 + 1.2); house.add(step);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(totW, h, t), stone);
+      back.position.set(0, h / 2 + 0.4, -d / 2 + t / 2); house.add(back);
+
+      [-1, 1].forEach(s => {
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stone);
+        w1.position.set(s * (totW / 2 - t / 2), h / 2 + 0.4, 0); house.add(w1);
+        const w2 = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stone);
+        w2.position.set(s * (params.liwanW / 2 + t / 2), h / 2 + 0.4, 0); house.add(w2);
+        const w3 = new THREE.Mesh(new THREE.BoxGeometry(params.sideW, h, t), stone);
+        w3.position.set(s * (params.liwanW / 2 + params.sideW / 2), h / 2 + 0.4, d / 2 - t / 2); house.add(w3);
+      });
+
+      const shape = new THREE.Shape();
+      const hw = params.liwanW / 2, sy = h * 0.55;
+      shape.moveTo(-hw, 0); shape.lineTo(-hw, h); shape.lineTo(hw, h); shape.lineTo(hw, 0); shape.lineTo(hw, sy);
+      shape.quadraticCurveTo(hw * 0.85, h * 0.88, 0, h * 0.92);
+      shape.quadraticCurveTo(-hw * 0.85, h * 0.88, -hw, sy);
+      shape.lineTo(-hw, 0);
+      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), trim);
+      arch.position.set(0, 0.4, d / 2 - t); house.add(arch);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.35, d + 0.2), stone);
+      roof.position.set(0, h + 0.55, 0); house.add(roof);
+    }
+    build();
+
+    const gui = new lil.GUI({ title: 'أبعاد بيت الليوان' });
+    gui.add(params, 'liwanW', 3, 6.5, 0.1).name('عرض الليوان').onChange(build);
+    gui.add(params, 'sideW', 2.5, 5, 0.1).name('عرض الغرف').onChange(build);
+    gui.add(params, 'depth', 4, 8, 0.1).name('العمق').onChange(build);
+    gui.add(params, 'height', 3.2, 6, 0.1).name('الارتفاع').onChange(build);
+    gui.add(params, 'wallT', 0.4, 1, 0.05).name('سماكة الجدار').onChange(build);
+    gui.add(params, 'wireframe').name('هيكلي').onChange(build);
+
+    function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+    animate();
+  </script>
+</body>
+</html>
