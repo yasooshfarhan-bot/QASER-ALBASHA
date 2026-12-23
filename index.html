@@ -2,75 +2,130 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بيت الليوان المعماري 3D | בית ליוואן</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>قصر الباشا (غزة) – إعادة تصوّر رقمية 3D | קסר אל-באשא</title>
   <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      font-family: Arial, sans-serif;
-      background: #262c32;
+    body { margin: 0; overflow-x: hidden; font-family: Arial, sans-serif; background: #1e272e; }
+    canvas { display: block; }
+    #hud { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.94); padding: 12px 16px; border-radius: 10px; z-index: 10; box-shadow: 0 4px 15px rgba(0,0,0,0.2); max-width: 320px; max-height: calc(100vh - 28px); overflow-y: auto; box-sizing: border-box; }
+    #hud h3 { margin: 0 0 4px; font-size: 15px; color: #1e272e; }
+    .btns { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .btns button { border: none; background: #2c3e50; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+    .btns button:hover, .btns button.active { background: #c0392b; }
+    #dims { font-size: 11.5px; color: #333; background: #f4f1ea; padding: 7px 10px; border-radius: 6px; border-right: 3px solid #b59b72; line-height: 1.6; }
+    #dims .note { color: #a03024; }
+    #hud .sub { margin: 0 0 9px; font-size: 11.5px; line-height: 1.5; color: #4a4236; }
+    #hud .sub span { display: block; color: #6b6254; }
+    /* بطاقة الجولة الداخلية */
+    #tourFade { position: fixed; inset: 0; background: #cfdfec; opacity: 0; transition: opacity 0.35s; pointer-events: none; z-index: 5; }
+    #tourCard { margin-bottom: 8px; padding: 8px 10px; background: #fff; border: 1px solid #b59b72; border-radius: 6px; font-size: 12px; line-height: 1.55; color: #333; }
+    #tourCard[hidden] { display: none; }
+    #tourCard .head { display: flex; justify-content: space-between; gap: 8px; color: #2c3e50; font-size: 13.5px; }
+    #tourNum { color: #8a7148; font-size: 11.5px; white-space: nowrap; }
+    #tourCard p { margin: 4px 0 0; }
+    #tourCard [lang="he"] { color: #6b6254; }
+    #tourCard #tourWarn { color: #a03024; }
+    #tourCard #tourWarn:empty { display: none; }
+    #tourCard .nav { display: flex; gap: 5px; margin-top: 8px; }
+    #tourCard .nav button { flex: 1; min-height: 32px; padding: 0 4px; border: none; border-radius: 5px; background: #2c3e50; color: #fff; font-size: 11.5px; cursor: pointer; }
+    #tourCard .nav button:hover { background: #c0392b; }
+    body.touring #dims, body.touring #hud .sub { display: none; }
+    /* بطاقة الأرشفة القابلة للطي */
+    #infoBtn { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid #b59b72; border-radius: 6px; background: #fff; color: #2c3e50; font: bold 12px Arial, sans-serif; text-align: right; cursor: pointer; }
+    #infoBtn:hover { background: #f4f1ea; }
+    #infoBtn::after { content: '+'; font-size: 16px; line-height: 1; color: #8a7148; }
+    #infoBtn[aria-expanded="true"]::after { content: '\2212'; }
+    #infoPanel { margin-top: 6px; padding: 4px 10px 8px; background: #f4f1ea; border-radius: 6px; border-right: 3px solid #b59b72; font-size: 11.5px; line-height: 1.55; color: #333; }
+    #infoPanel[hidden] { display: none; }
+    #infoPanel dl { margin: 0; }
+    #infoPanel dt { margin-top: 7px; font-weight: bold; color: #2c3e50; }
+    #infoPanel dd { margin: 0; }
+    #infoPanel [lang="he"] { color: #6b6254; }
+    #infoPanel .disclaimer { margin: 9px 0 0; padding-top: 7px; border-top: 1px solid #d8cbb0; color: #7a3b2e; }
+    #infoPanel .sources { margin: 7px 0 0; font-size: 11px; color: #6b6254; }
+    /* منع تداخل لوحة lil-gui مع صندوق المعلومات */
+    .lil-gui.root { top: 14px !important; left: 14px !important; right: auto !important; max-height: calc(100vh - 28px); overflow-y: auto; z-index: 20; direction: ltr; }
+    .lil-gui { --name-width: 50%; }
+    .lil-gui .title { direction: rtl; text-align: right; }
+    .lil-gui .controller > .name { direction: rtl; text-align: right; padding-right: 0; padding-left: 6px; }
+    .lil-gui .controller { flex-direction: row-reverse; }
+    .lil-gui .controller .widget { margin-right: 6px; }
+    /* لوحة lil-gui بألوان الحجر الجيري/الرملي (تنسيق فقط، دون تغيير العرض أو الموضع أو التمرير) */
+    .lil-gui.root, .lil-gui.root .lil-gui {
+      --background-color: transparent;
+      --text-color: #2b3036;
+      --title-background-color: #6f6252;
+      --title-text-color: #f7f4ee;
+      --widget-color: #e3dbce;
+      --hover-color: #d6cbb9;
+      --focus-color: #cbbda8;
+      --number-color: #7a6b58;
+      --string-color: #7a6b58;
     }
-    #hud {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: rgba(244, 240, 232, 0.95);
-      padding: 12px 16px;
-      border-radius: 10px;
-      z-index: 10;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.22);
-      max-width: 320px;
-      border: 1px solid #c9beac;
+    .lil-gui.root { background: rgba(244, 240, 232, 0.94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid #c9beac; border-radius: 10px; box-shadow: 0 6px 20px rgba(38, 44, 50, 0.14); }
+    .lil-gui.root .lil-gui > .title { color: #5d5142; }
+    .lil-gui.root .lil-gui > .title:hover, .lil-gui.root .lil-gui > .title:active { color: #f7f4ee; }
+    .lil-gui.root .controller.number .fill { background-color: #7a6b58; }
+    .lil-gui.root .controller.number input { color: #2b3036; }
+    .lil-gui.root input[type=checkbox] { border: 1px solid #b3a58f; }
+    .lil-gui.root input[type=checkbox]:checked { background: #7a6b58; border-color: #7a6b58; color: #f7f4ee; }
+    /* الجوال: زرّان لإظهار/إخفاء اللوحتين، ولا تُفتح إلا واحدة في كل مرة */
+    #panelToggles { display: none; }
+    @media (max-width: 640px), (max-height: 500px) {
+      #panelToggles { display: flex; justify-content: space-between; position: fixed; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 30; pointer-events: none; }
+      #panelToggles button { pointer-events: auto; border: none; background: #2c3e50; color: #fff; min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 13px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+      #panelToggles button[aria-expanded="true"] { background: #c0392b; }
+      #hud { max-width: min(310px, calc(100vw - 28px)); max-height: calc(100vh - 86px); overflow-y: auto; }
+      #hud .btns button { min-height: 36px; }
+      #infoBtn { min-height: 40px; }
+      #tourCard .nav button { min-height: 40px; }
+      body.touring #hud .btns { display: none; }
+      .lil-gui.root { --width: min(300px, calc(100vw - 28px)) !important; max-height: calc(100vh - 86px); }
+      body:not(.show-hud) #hud, body:not(.show-gui) .lil-gui.root { display: none; }
     }
-    #hud h3 {
-      margin: 0 0 8px;
-      font-size: 15px;
-      color: #262c32;
-    }
-    .btns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    button {
-      border: none;
-      background: #363e47;
-      color: #f4f0e8;
-      padding: 6px 9px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 11px;
-    }
-    button:hover,
-    button.active {
-      background: #7a6b58;
-    }
-    #dims {
-      font-size: 11.5px;
-      color: #2b3036;
-      background: #eae4d9;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border-right: 3px solid #7a6b58;
-      line-height: 1.6;
-    }
-    .lil-gui.root {
-      top: 14px !important;
-      left: 14px !important;
-      right: auto !important;
-      max-height: calc(100vh - 28px);
-      overflow-y: auto;
-      z-index: 20;
-      --background-color: #f4f0e8;
-      --text-color: #262c32;
-      --title-background-color: #363e47;
-      --title-text-color: #f4f0e8;
-      --widget-color: #d8cfc0;
-      --hover-color: #c7bba8;
-      --focus-color: #7a6b58;
-      --number-color: #262c32;
+    /* الصفحة: مسرح ثلاثي الأبعاد بارتفاع الشاشة، ثم قسم المراجع تحته */
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    #stage { position: relative; height: 100vh; height: 100dvh; overflow: hidden; background: #cfdfec; }
+    #stage > .lil-gui.root, #stage #panelToggles, #stage #tourFade { position: absolute; }
+    #libError { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 20; box-sizing: border-box; width: min(460px, calc(100% - 28px)); padding: 14px 18px; background: #f4f0e8; border: 1px solid #c9beac; border-top: 4px solid #6f6252; border-radius: 10px; color: #2b3036; font: 14px/1.6 Arial, sans-serif; text-align: center; }
+    #libError p { margin: 0 0 6px; }
+    #libError p[lang=en] { font-weight: bold; color: #6f6252; }
+    #refsLink { display: block; margin-top: 6px; padding: 8px 10px; border: 1px solid #c9beac; border-radius: 6px; background: #f4f0e8; color: #5d5142; font: bold 12px Arial, sans-serif; text-decoration: none; }
+    #refsLink:hover { background: #e3dbce; }
+    #refsPill { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 12; padding: 9px 16px; border: 1px solid #c9beac; border-radius: 20px; background: rgba(244, 240, 232, 0.94); color: #2b3036; font: bold 12.5px Arial, sans-serif; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(38, 44, 50, 0.16); }
+    #refsPill:hover { background: #e3dbce; }
+    @media (max-width: 640px), (max-height: 500px) { #refsPill { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 13px 14px; } #refsPill span { display: none; } }
+    #references-section { background: #e9e2d5; color: #2b3036; padding: 48px clamp(16px, 4vw, 56px) 40px; border-top: 3px solid #6f6252; }
+    #references-section header { max-width: 820px; margin: 0 auto 28px; text-align: center; }
+    #references-section h2 { margin: 0; font-size: clamp(21px, 3vw, 29px); color: #4f4537; }
+    #references-section .he { margin: 4px 0 10px; color: #6f6252; }
+    #references-section header p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.8; }
+    #references-section .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+    #references-section .legend i { display: inline-block; width: 13px; height: 13px; margin-left: 6px; border: 1px solid #6f6252; vertical-align: -2px; }
+    .refs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr)); gap: 18px; max-width: 1480px; margin: 0 auto; }
+    .ref-card { display: flex; flex-direction: column; padding: 14px 16px 12px; background: #f4f0e8; border: 1px solid #c9beac; border-radius: 10px; }
+    .ref-card svg { display: block; width: 100%; height: 150px; margin-bottom: 10px; background: #ece5d8; border-radius: 6px; }
+    .ref-card h3 { margin: 0; font-size: 16px; line-height: 1.5; }
+    .ref-card .num { display: inline-block; min-width: 22px; margin-left: 7px; padding: 0 3px; border-radius: 11px; background: #6f6252; color: #f7f4ee; font-size: 12px; line-height: 22px; text-align: center; vertical-align: 1px; }
+    .ref-card .latin { margin: 1px 0 6px; font-size: 12.5px; color: #6f6252; text-align: right; }
+    .ref-card .meta { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: #4f4537; }
+    .ref-card dl { margin: 0; font-size: 13px; line-height: 1.7; }
+    .ref-card dt { margin-top: 7px; font-weight: bold; color: #6f6252; }
+    .ref-card dt em { margin-right: 4px; padding: 0 6px; border: 1px solid #c9beac; border-radius: 8px; font-size: 11px; font-style: normal; font-weight: normal; }
+    .ref-card dd { margin: 0; }
+    .ref-card .src { align-self: flex-start; margin-top: auto; padding-top: 10px; font-size: 12.5px; color: #6f6252; }
+    #references-section .back { margin: 28px 0 0; text-align: center; }
+    #references-section .back a { display: inline-block; padding: 10px 18px; border-radius: 8px; background: #6f6252; color: #f7f4ee; font-size: 14px; text-decoration: none; }
+    #references-section a:focus-visible, #refsLink:focus-visible, #refsPill:focus-visible { outline: 2px solid #2b3036; outline-offset: 2px; }
+    /* زر العربية/العبرية: لسان جانبي ثابت على الشاشات الواسعة، وشريط علوي ثابت على الضيقة */
+    .refs-lang { position: sticky; top: 16px; z-index: 6; height: 0; max-width: none; }
+    #refsLang { position: absolute; top: 0; left: calc(-1 * clamp(16px, 4vw, 56px) + 9px); padding: 14px 8px; border: 1px solid #c9beac; border-radius: 10px; background: #6f6252; color: #f7f4ee; font: bold 14px Arial, sans-serif; writing-mode: vertical-rl; cursor: pointer; box-shadow: 0 4px 14px rgba(38, 44, 50, 0.16); }
+    #refsLang:hover { background: #5d5142; }
+    #refsLang:focus-visible { outline: 2px solid #2b3036; outline-offset: 2px; }
+    @media (max-width: 1240px) {
+      .refs-lang { top: 0; height: auto; margin: -48px calc(-1 * clamp(16px, 4vw, 56px)) 22px; padding: 7px clamp(16px, 4vw, 56px); background: #e9e2d5; border-bottom: 1px solid #c9beac; text-align: left; }
+      #refsLang { position: static; min-height: 40px; min-width: 84px; padding: 0 16px; border-radius: 20px; writing-mode: horizontal-tb; }
     }
   </style>
   <script src="three.min.js"></script>
@@ -78,388 +133,1779 @@
   <script src="lil-gui.min.js"></script>
 </head>
 <body>
+  <div id="stage">
   <div id="hud">
-    <h3>بيت الليوان التقليدي | בית ליוואן</h3>
+    <h3>قصر الباشا، غزة | קסר אל-באשא, עזה</h3>
+    <p class="sub">إعادة تصور بارامترية مستلهمة من قصر الباشا — أرشفة رقمية مرجعية
+      <span lang="he">שחזור פרמטרי בהשראת קסר אל-באשא — תיעוד דיגיטלי לעיון</span></p>
     <div class="btns">
-      <button id="btn-3d" class="active" onclick="setView('3d')">منظور 3D</button>
-      <button id="btn-plan" onclick="setView('plan')">مسقط (תוכנית)</button>
-      <button id="btn-front" onclick="setView('front')">واجهة (חזית)</button>
+      <button id="btn3d" onclick="setView('3d')">منظور 3D</button>
+      <button id="btnplan" onclick="setView('plan')">مسقط (תוכנית)</button>
+      <button id="btnfront" onclick="setView('front')">واجهة (חזית)</button>
       <button id="secBtn" onclick="toggleSection()">مقطع (חתך)</button>
+      <button id="btntour" onclick="tour.on ? setView('3d') : tourPlay(true)">جولة داخلية (סיור)</button>
+    </div>
+    <div id="tourCard" hidden>
+      <div class="head"><b id="tourTitle"></b><span id="tourNum" dir="ltr"></span></div>
+      <div id="tourTitleHe" lang="he"></div>
+      <div aria-live="polite"><p id="tourNote"></p><p id="tourNoteHe" lang="he"></p></div>
+      <p id="tourWarn"></p>
+      <div class="nav">
+        <button type="button" onclick="tourStep(-1)">السابقة</button>
+        <button type="button" id="tourPlay" onclick="tourPlay(!tourParams.play)">▶</button>
+        <button type="button" onclick="tourStep(1)">التالية</button>
+        <button type="button" onclick="setView('3d')">إنهاء</button>
+      </div>
     </div>
     <div id="dims"></div>
+    <button id="infoBtn" type="button" aria-expanded="false" aria-controls="infoPanel">بطاقة قصر الباشا | כרטיס תיעוד</button>
+    <div id="infoPanel" hidden></div>
+    <a id="refsLink" href="#references-section">المراجع (20) ↓ | מקורות</a>
+  </div>
+  <div id="tourFade" aria-hidden="true"></div>
+  <div id="panelToggles">
+    <button id="hudToggle" type="button" aria-controls="hud" aria-expanded="false" onclick="togglePanel('hud')">المعلومات | מידע</button>
+    <button id="guiToggle" type="button" aria-expanded="false" onclick="togglePanel('gui')">التحكم | בקרה</button>
+  </div>
+  <a id="refsPill" href="#references-section" aria-label="إلى المراجع (20)"><span>المراجع (20) </span>↓</a>
   </div>
 
+  <section id="references-section" lang="ar" dir="rtl" aria-labelledby="refs-title">
+    <div class="refs-lang"><button id="refsLang" type="button" lang="he" aria-label="הצגת קטע המקורות בעברית">עברית</button></div>
+    <header>
+      <h2 id="refs-title">المراجع والأمثلة المقارنة (20)</h2>
+      <p class="he" lang="he">מקורות ודוגמאות להשוואה (20)</p>
+      <p class="refs-note">المساحات والارتفاعات تقريبية. العلامة † تعني تقديراً منّا من عدد الطوابق أو الصور، لا رقماً منشوراً. المخططات تخطيطية وليست بمقياس رسم واحد. هذا القسم مرجع أرشيفي تفسيري، وليس مسحاً مطابقاً (1:1).</p>
+      <ul class="legend"><li><i style="background:#c4b08a"></i><span>كتلة</span></li><li><i style="background:#fbf8f1"></i><span>فناء</span></li><li><i style="background:#8f7c62"></i><span>ليوان أو عنصر رئيسي</span></li><li><i style="background:#c6c8a6"></i><span>حديقة</span></li><li><i style="background:#b7c6c4"></i><span>ماء</span></li></ul>
+    </header>
+    <div class="refs-grid">
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر الباشا"><polygon points="34,6 52,6 52,14 84,14 84,38 34,38" fill="#c4b08a" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><rect x="26" y="38" width="66" height="18" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="64" y="38" width="6" height="13" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="30" y="56" width="60" height="18" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="56" y="56" width="8" height="18" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><circle cx="68" cy="34" r="3" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">1</span><span class="v-title">قصر الباشا</span></h3>
+        <p class="latin" dir="ltr">Qasr Al-Basha</p>
+        <p class="meta"><span class="v-loc">غزة، فلسطين</span><br><span class="v-era">مملوكي، القرن 13 (يُنسب إلى بيبرس)، وعثماني</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">المبنى الشمالي نحو 237 م² والجنوبي نحو 130 م²</span><br><span class="v-size">طابقان، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">كتلتان تتقابلان عبر فناء؛ كركار في الأسفل وحجر جيري في الأعلى، وأقبية متقاطعة وقبة صغيرة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر حكم ← شرطة وسجن ← مدرسة ← متحف (2010) ← متضرر بشدة</dd>
+        </dl>
+        <a class="src" href="https://archmu.journals.ekb.eg/article_229689_be8a76f96af6d2b062418e92118e1f1f.pdf" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: دار إسعاف النشاشيبي"><rect x="8" y="6" width="104" height="68" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/><rect x="36" y="16" width="48" height="46" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="52" y="16" width="16" height="46" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="50" y="62" width="20" height="6" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><line x1="36" y1="31.333333333333336" x2="52" y2="31.333333333333336" stroke="#6f6252" stroke-width="1"/><line x1="36" y1="46.66666666666667" x2="52" y2="46.66666666666667" stroke="#6f6252" stroke-width="1"/><line x1="68" y1="31.333333333333336" x2="84" y2="31.333333333333336" stroke="#6f6252" stroke-width="1"/><line x1="68" y1="46.66666666666667" x2="84" y2="46.66666666666667" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">2</span><span class="v-title">دار إسعاف النشاشيبي</span></h3>
+        <p class="latin" dir="ltr">Dar Is&#x27;af al-Nashashibi</p>
+        <p class="meta"><span class="v-loc">الشيخ جرّاح، القدس</span><br><span class="v-era">1922، الانتداب البريطاني (المعماري سبيرو خوري)</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">غير منشورة في مصادرنا</span><br><span class="v-size">3 طوابق، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">فيلا بصالة وسطى تنتظم الغرف حولها بدل الفناء؛ حجر مقدسي وبلاط قاشاني على الواجهة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">بيت وصالون أدبي ← قنصليات ومؤسسات ← مكتبة ومركز ثقافي</dd>
+        </dl>
+        <a class="src" href="https://www.palestine-studies.org/sites/default/files/jq-articles/Shaykh%20Jarrah%20-%20A%20Struggle%20for%20Survival.pdf" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: مجمّعات مملوكية وعثمانية حول الحرم (المثال: المدرسة التنكزية)"><rect x="28" y="8" width="64" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="50" y="30" width="20" height="20" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="52" y="12" width="16" height="18" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="52" y="50" width="16" height="16" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="36" y="32" width="14" height="16" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="70" y="32" width="14" height="16" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><circle cx="60" cy="40" r="3" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">3</span><span class="v-title">مجمّعات مملوكية وعثمانية حول الحرم (المثال: المدرسة التنكزية)</span></h3>
+        <p class="latin" dir="ltr">Al-Tankiziyya and the Haram-edge complexes</p>
+        <p class="meta"><span class="v-loc">البلدة القديمة، القدس</span><br><span class="v-era">مملوكي، 1328–1329</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">الصحن المسقوف نحو 10 × 10 م</span><br><span class="v-size">متعدد المستويات، نحو 10–12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">أربعة أواوين حول صحن بنافورة رخامية؛ مدخل بمقرنصات ودكاكين على الشارع تموّل الوقف.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مدرسة ← مقر قاضٍ ومحكمة ← المجلس الإسلامي ← تستخدمه القوات الإسرائيلية منذ 1967</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/1792" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصور عبد الهادي"><polygon points="14,14 58,14 58,8 104,8 104,66 72,66 72,72 14,72" fill="#c4b08a" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><rect x="26" y="26" width="24" height="26" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="66" y="20" width="26" height="28" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="34" y="52" width="8" height="20" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="74" y="48" width="10" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">4</span><span class="v-title">قصور عبد الهادي</span></h3>
+        <p class="latin" dir="ltr">Abd al-Hadi Palaces</p>
+        <p class="meta"><span class="v-loc">عرّابة، جنين، فلسطين</span><br><span class="v-era">عثماني، القرن 19</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 13 قصراً متجاوراً؛ المساحات غير منشورة في مصادرنا</span><br><span class="v-size">2–3 طوابق †، نحو 8–12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">بيت محصّن لقرية كرسي: بوابة تعلوها غرفة الشيخ، وأفنية متدرجة الخصوصية بحجر جيري محلي.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر عائلة حاكمة ← ترميم (2003–2006 لعدد من قصور الكراسي) ← مركز ثقافي ومركز أطفال</dd>
+        </dl>
+        <a class="src" href="https://mahmiyat.ps/en/ecoTourism/16" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: سراي ظاهر العمر / السراي القديمة"><rect x="22" y="10" width="76" height="60" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="22" y="10" width="76" height="14" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="22" y="24" width="14" height="46" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="84" y="24" width="14" height="46" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="36" y="24" width="48" height="4" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><line x1="36" y1="70" x2="54" y2="70" stroke="#6f6252" stroke-width="1"/><line x1="66" y1="70" x2="84" y2="70" stroke="#6f6252" stroke-width="1"/><rect x="54" y="66" width="12" height="6" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">5</span><span class="v-title">سراي ظاهر العمر / السراي القديمة</span></h3>
+        <p class="latin" dir="ltr">Old Saraya, Acre (Daher al-Umar)</p>
+        <p class="meta"><span class="v-loc">عكا، الجليل</span><br><span class="v-era">النصف الثاني من القرن 18 (تنسبه مصادر أخرى إلى الجزار)</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">غير منشورة في مصادرنا</span><br><span class="v-size">طابقان، نحو 9 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">مبنى على ثلاث جهات من فناء مستطيل، ورواق علوي بعقود مدببة على أعمدة رشيقة، وسور يغلق الجهة الرابعة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">سراي وإدارة حكومية ← استعمالات عامة لاحقة</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/3511" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: خان الوكالة"><rect x="12" y="14" width="96" height="52" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="28" y="28" width="64" height="24" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><line x1="36.0" y1="14" x2="36.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="44.0" y1="14" x2="44.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="52.0" y1="14" x2="52.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="14" x2="60.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="68.0" y1="14" x2="68.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="76.0" y1="14" x2="76.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="84.0" y1="14" x2="84.0" y2="28" stroke="#6f6252" stroke-width="1"/><line x1="36.0" y1="52" x2="36.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="44.0" y1="52" x2="44.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="52.0" y1="52" x2="52.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="52" x2="60.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="68.0" y1="52" x2="68.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="76.0" y1="52" x2="76.0" y2="66" stroke="#6f6252" stroke-width="1"/><line x1="84.0" y1="52" x2="84.0" y2="66" stroke="#6f6252" stroke-width="1"/><rect x="12" y="36" width="16" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">6</span><span class="v-title">خان الوكالة</span></h3>
+        <p class="latin" dir="ltr">Khan al-Wakala</p>
+        <p class="meta"><span class="v-loc">نابلس، فلسطين</span><br><span class="v-era">عثماني، القرن 17</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">غير منشورة في مصادرنا (24 غرفة فندقية اليوم)</span><br><span class="v-size">طابقان †، نحو 9 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">فناء مستطيل تحيط به الحوانيت والمخازن وغرف المبيت؛ حجر نابلسي وجدران سميكة تلطّف الحرارة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">خان تجاري ← إهمال ← فندق ومركز ثقافي (ترميم بدعم اليونسكو والاتحاد الأوروبي)</dd>
+        </dl>
+        <a class="src" href="https://thisweekinpalestine.com/khan-al-wakalah/" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر العظم"><rect x="10" y="8" width="100" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="20" y="16" width="56" height="28" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="84" y="14" width="18" height="24" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="26" y="56" width="44" height="12" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="38" y="8" width="16" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="34" y="26" width="26" height="6" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="38" y="60" width="18" height="4" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="86" y="56" width="18" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">7</span><span class="v-title">قصر العظم</span></h3>
+        <p class="latin" dir="ltr">Azm Palace</p>
+        <p class="meta"><span class="v-loc">دمشق، سوريا</span><br><span class="v-era">عثماني، 1749</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 5500–6400 م² بحسب المصدر</span><br><span class="v-size">طابقان، نحو 10 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">فصل الحرملك عن السلاملك بأفنية مستقلة وأواوين وبرك ماء؛ أبلق من حجر فاتح وداكن.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">سكن الوالي ← المعهد الفرنسي ← متحف التقاليد الشعبية (1954)</dd>
+        </dl>
+        <a class="src" href="https://dgam.gov.sy/?p=10593" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قلعة صلاح الدين"><polygon points="12,20 40,8 66,14 64,42 38,48 14,42" fill="#fbf8f1" stroke="#6f6252" stroke-width="3" stroke-linejoin="round"/><polygon points="60,40 82,34 108,44 104,68 70,72 54,58" fill="#fbf8f1" stroke="#6f6252" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="20" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="40" cy="8" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="66" cy="14" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="38" cy="48" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="14" cy="42" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="108" cy="44" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="104" cy="68" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="70" cy="72" r="4" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="78" y="46" width="14" height="14" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">8</span><span class="v-title">قلعة صلاح الدين</span></h3>
+        <p class="latin" dir="ltr">Cairo Citadel</p>
+        <p class="meta"><span class="v-loc">القاهرة، مصر</span><br><span class="v-era">أيوبي، 1176–1183، وتوسعات مملوكية وعثمانية</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">مجمّع محصّن من قسمين، شمالي وجنوبي</span><br><span class="v-size">متعدد، أسوار نحو 10 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">الدفاع يشكّل المخطط: سوران وأبراج مستديرة ومربعة تتبع طبوغرافيا التلّ؛ حجر جيري.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر الحكم ← ثكنة عسكرية ← متاحف وموقع تراثي (منذ 1983)</dd>
+        </dl>
+        <a class="src" href="https://en.wikipedia.org/wiki/Cairo_Citadel" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: بيت السحيمي"><rect x="16" y="8" width="60" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="76" y="8" width="30" height="64" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/><rect x="34" y="26" width="26" height="28" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="40" y="54" width="16" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="60" y="32" width="16" height="14" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><circle cx="47" cy="40" r="3" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">9</span><span class="v-title">بيت السحيمي</span></h3>
+        <p class="latin" dir="ltr">Bayt al-Suhaymi</p>
+        <p class="meta"><span class="v-loc">القاهرة، مصر</span><br><span class="v-era">عثماني، 1648 و1796</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 2000 م²، والفناء أكثر من 200 م²</span><br><span class="v-size">عدة طوابق (نحو 115 فراغاً)، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">تختبوش ومقعد يلتقطان الظل ونسيم الشمال؛ مشربيات تفصل العام عن الخاص.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">بيت تاجر ثم شيخ ← ملك لجنة الآثار (1931) ← متحف ومركز إبداع</dd>
+        </dl>
+        <a class="src" href="https://egymonuments.gov.eg/monuments/bayt-al-suhaymi-house-of-suhaymi/" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: وكالة الغوري"><rect x="24" y="6" width="72" height="68" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="42" y="22" width="36" height="36" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><line x1="49.2" y1="6" x2="49.2" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="56.4" y1="6" x2="56.4" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="63.6" y1="6" x2="63.6" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="70.8" y1="6" x2="70.8" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="49.2" y1="58" x2="49.2" y2="74" stroke="#6f6252" stroke-width="1"/><line x1="56.4" y1="58" x2="56.4" y2="74" stroke="#6f6252" stroke-width="1"/><line x1="63.6" y1="58" x2="63.6" y2="74" stroke="#6f6252" stroke-width="1"/><line x1="70.8" y1="58" x2="70.8" y2="74" stroke="#6f6252" stroke-width="1"/><line x1="24" y1="31.0" x2="42" y2="31.0" stroke="#6f6252" stroke-width="1"/><line x1="24" y1="40.0" x2="42" y2="40.0" stroke="#6f6252" stroke-width="1"/><line x1="24" y1="49.0" x2="42" y2="49.0" stroke="#6f6252" stroke-width="1"/><line x1="78" y1="31.0" x2="96" y2="31.0" stroke="#6f6252" stroke-width="1"/><line x1="78" y1="40.0" x2="96" y2="40.0" stroke="#6f6252" stroke-width="1"/><line x1="78" y1="49.0" x2="96" y2="49.0" stroke="#6f6252" stroke-width="1"/><circle cx="60" cy="40" r="3" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="56" y="58" width="8" height="16" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">10</span><span class="v-title">وكالة الغوري</span></h3>
+        <p class="latin" dir="ltr">Wikala of al-Ghuri</p>
+        <p class="meta"><span class="v-loc">القاهرة، مصر</span><br><span class="v-era">مملوكي متأخر، 1504–1505</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 1500 م²</span><br><span class="v-size">5 طوابق، نحو 18 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">تكثيف رأسي حول فناء: طابقان حجريان للتجارة، وثلاثة من الطوب تضم 29 مسكناً ممتداً رأسياً.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">نُزل تجاري ومساكن ← ترميم 2004 ← مشاغل فنانين وعروض</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/4258" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر الأمير طاز"><rect x="10" y="8" width="100" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="24" y="22" width="34" height="36" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="66" y="22" width="32" height="36" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="58" y="22" width="8" height="36" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="24" y="12" width="34" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="70" y="58" width="18" height="12" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">11</span><span class="v-title">قصر الأمير طاز</span></h3>
+        <p class="latin" dir="ltr">Amir Taz Palace</p>
+        <p class="meta"><span class="v-loc">القاهرة، مصر</span><br><span class="v-era">مملوكي، 1352</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">الموقع 4650 م²، والأرضي 3643 م²</span><br><span class="v-size">طابقان، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">مقعد مفتوح وقاعات حول فناء كبير، قسّمه مبنى مدرسي في القرن 19؛ حجر جيري.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">قصر ← مدرسة بنات (1873) ← مخزن ← مركز ثقافي (2005)</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/6152" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر بيت الدين"><rect x="6" y="18" width="108" height="44" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="10" y="26" width="50" height="28" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="68" y="28" width="18" height="20" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="94" y="28" width="14" height="18" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="60" y="34" width="8" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><circle cx="77" cy="38" r="3" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="86" y="34" width="8" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">12</span><span class="v-title">قصر بيت الدين</span></h3>
+        <p class="latin" dir="ltr">Beiteddine Palace</p>
+        <p class="meta"><span class="v-loc">الشوف، لبنان</span><br><span class="v-era">عثماني، 1788–1818</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">طوله نحو 300 م، والميدان الخارجي 107 × 45 م</span><br><span class="v-size">طابقان، نحو 10 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">تتابع من العام إلى الخاص عبر ثلاث أفنية على منحدر؛ حجر محلي وأقبية وفسيفساء.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر الإمارة ← مبنى حكومي عثماني ← مقر رئاسي صيفي ومتحف ومهرجان</dd>
+        </dl>
+        <a class="src" href="https://en.wikipedia.org/wiki/Beiteddine_Palace" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: خان الفرنج (الإفرنج)"><rect x="28" y="8" width="64" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="42" y="22" width="36" height="36" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><line x1="51.0" y1="8" x2="51.0" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="8" x2="60.0" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="69.0" y1="8" x2="69.0" y2="22" stroke="#6f6252" stroke-width="1"/><line x1="51.0" y1="58" x2="51.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="58" x2="60.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="69.0" y1="58" x2="69.0" y2="72" stroke="#6f6252" stroke-width="1"/><rect x="28" y="36" width="14" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="74" y="4" width="20" height="14" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">13</span><span class="v-title">خان الفرنج (الإفرنج)</span></h3>
+        <p class="latin" dir="ltr">Khan al-Franj</p>
+        <p class="meta"><span class="v-loc">عكا</span><br><span class="v-era">عثماني، النصف الثاني من القرن 16</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">فناء مربّع؛ المساحة غير منشورة في مصادرنا</span><br><span class="v-size">طابقان †، نحو 9 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">طبقات فوق طبقات: خان عثماني على فناء الحي البندقي الصليبي، وحوله إضافات متأخرة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر تجار فرنسيين حتى 1791 ← نُزل ومدرسة للفرنسيسكان ← ملك كنسي</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/3494" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر الحمراء"><rect x="12" y="22" width="38" height="50" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="20" y="30" width="22" height="34" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="27" y="33" width="8" height="28" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="18" y="6" width="26" height="16" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="56" y="34" width="54" height="34" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="64" y="41" width="38" height="20" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><circle cx="83" cy="51" r="3" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="76" y="34" width="14" height="7" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">14</span><span class="v-title">قصر الحمراء</span></h3>
+        <p class="latin" dir="ltr">Alhambra (Nasrid Palaces)</p>
+        <p class="meta"><span class="v-loc">غرناطة، إسبانيا</span><br><span class="v-era">نصري، القرن 14 خصوصاً</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">فناء الريحان 36.6 × 23.5 م</span><br><span class="v-size">1–2، والبرج أعلى، برج قمارش 45 م</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">فناءان متعامدان بمحوري ماء، ورواق يؤطر البرج؛ كتلة خارجية صمّاء وداخل من الجص والزليج والخشب.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">قصور بني نصر ← قصر ملكي قشتالي ← موقع تراثي ومتحف</dd>
+        </dl>
+        <a class="src" href="https://alhambradegranada.org/en/info/the-alhambra-in-depth/alhambragardens3.asp" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر أحمد باي"><rect x="10" y="8" width="100" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="20" y="18" width="34" height="30" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/><rect x="64" y="18" width="36" height="30" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/><rect x="24" y="56" width="22" height="10" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="60" y="55" width="30" height="11" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="54" y="18" width="10" height="30" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">15</span><span class="v-title">قصر أحمد باي</span></h3>
+        <p class="latin" dir="ltr">Palace of Ahmed Bey</p>
+        <p class="meta"><span class="v-loc">قسنطينة، الجزائر</span><br><span class="v-era">عثماني متأخر، 1826–1835</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 5600 م²، و121 غرفة</span><br><span class="v-size">2–3 طوابق، نحو 10 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">أروقة مظللة حول حديقتين وحوض وفناء تهوّي الغرف؛ أعمدة رخام وزليج معاد استعماله وجداريات.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">قصر آخر البايات ← مقر عسكري فرنسي ← متحف وطني للفنون الشعبية</dd>
+        </dl>
+        <a class="src" href="https://archnet.org/sites/17012" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: دار الأصرم"><rect x="18" y="8" width="84" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="42" y="24" width="30" height="30" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="82" y="18" width="14" height="16" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="48" y="10" width="18" height="14" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="48" y="54" width="18" height="12" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><path d="M102 62 H86 V50 H76" fill="none" stroke="#6f6252" stroke-width="4"/></svg>
+        <h3><span class="num">16</span><span class="v-title">دار الأصرم</span></h3>
+        <p class="latin" dir="ltr">Dar Lasram</p>
+        <p class="meta"><span class="v-loc">المدينة العتيقة، تونس</span><br><span class="v-era">حسيني، 1812–1819</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 2250 م²</span><br><span class="v-size">3 مستويات، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">مدخل منكسر يحمي خصوصية الصحن؛ مخازن في الأسفل، والأسرة في الوسط، والضيوف في الأعلى.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">بيت عائلة ← ملك البلدية (1964) ← مقر جمعية صيانة المدينة (1968)</dd>
+        </dl>
+        <a class="src" href="https://en.wikipedia.org/wiki/Dar_Lasram" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: قصر طوب قابي"><polygon points="6,16 40,8 112,20 114,62 60,74 8,66" fill="#c6c8a6" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><rect x="10" y="24" width="26" height="34" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="40" y="24" width="26" height="30" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="70" y="28" width="20" height="24" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="94" y="30" width="14" height="20" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><rect x="48" y="54" width="42" height="12" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="36" y="34" width="4" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="66" y="34" width="4" height="10" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="90" y="36" width="4" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">17</span><span class="v-title">قصر طوب قابي</span></h3>
+        <p class="latin" dir="ltr">Topkapı Palace</p>
+        <p class="meta"><span class="v-loc">إسطنبول، تركيا</span><br><span class="v-era">عثماني، منذ 1459</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">نحو 700,000 م² للمجمّع التاريخي</span><br><span class="v-size">غالباً لا يتجاوز طابقين، نحو 8 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">أربعة أفنية متتابعة، وكل بوابة تضيّق حق الدخول؛ أجنحة منخفضة في حدائق بدل كتلة واحدة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">مقر السلطنة ← متحف (1924)</dd>
+        </dl>
+        <a class="src" href="https://en.wikipedia.org/wiki/Topkap%C4%B1_Palace" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: متحف كاستلفيكيو"><rect x="6" y="4" width="108" height="8" fill="#b7c6c4" stroke="#6f6252" stroke-width="1"/><rect x="14" y="16" width="92" height="52" fill="#fbf8f1" stroke="#6f6252" stroke-width="2"/><rect x="14" y="16" width="64" height="12" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="14" y="28" width="10" height="40" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="84" y="16" width="22" height="30" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="14" cy="68" r="5" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="106" cy="68" r="5" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="106" cy="16" r="5" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><circle cx="14" cy="16" r="5" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="76" y="20" width="8" height="8" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">18</span><span class="v-title">متحف كاستلفيكيو</span></h3>
+        <p class="latin" dir="ltr">Castelvecchio Museum</p>
+        <p class="meta"><span class="v-loc">فيرونا، إيطاليا</span><br><span class="v-era">1354–1356؛ تدخّل كارلو سكاربا منذ 1957</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">غير منشورة في مصادرنا (29 قاعة عرض)</span><br><span class="v-size">2–3 طوابق †، نحو 12 م †، والأبراج أعلى</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">قراءة الطبقات: فراغ مقصود بين القديم والجديد، وتمثال كانغراندي عند نقطة التقائهما؛ طوب وخرسانة وفولاذ.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">قلعة ← ثكنات ← متحف (1928) ← إعادة تصميم متحفية</dd>
+        </dl>
+        <a class="src" href="https://atlantearchitetturacontemporanea.cultura.gov.it/en/?p=2058" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: متحف كولومبا"><polygon points="16,14 78,8 104,24 100,66 30,72 14,52" fill="#c4b08a" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><polygon points="26,26 66,22 68,50 30,54" fill="#fbf8f1" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><polygon points="44,32 52,32 56,38 52,44 44,44 40,38" fill="#8f7c62" stroke="#6f6252" stroke-width="1" stroke-linejoin="round"/><rect x="78" y="44" width="16" height="16" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/><line x1="28" y1="48" x2="64" y2="28" stroke="#6f6252" stroke-width="1" stroke-dasharray="2 2"/></svg>
+        <h3><span class="num">19</span><span class="v-title">متحف كولومبا</span></h3>
+        <p class="latin" dir="ltr">Kolumba Museum</p>
+        <p class="meta"><span class="v-loc">كولونيا، ألمانيا</span><br><span class="v-era">2003–2007، بيتر تسومتور، فوق كنيسة قوطية مدمّرة</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">16 قاعة عرض؛ المساحة غير منشورة في مصادرنا</span><br><span class="v-size">طابقا عرض فوق الأطلال، نحو 12 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">طوب رمادي يلتحم ببقايا الجدران؛ «جدار مرشِّح» مثقّب يمرّر الضوء والهواء، وفناء مكان المقبرة.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">كنيسة ← دمار الحرب ← كنيسة صغيرة (1950) ← متحف (2007)</dd>
+        </dl>
+        <a class="src" href="https://en.wikipedia.org/wiki/Kolumba" target="_blank" rel="noopener">المصدر</a>
+      </article>
+      <article class="ref-card">
+        <svg viewBox="0 0 120 80" role="img" aria-label="مخطط تخطيطي: دير ومتحف سان ماركو"><rect x="12" y="8" width="26" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="16" y="14" width="18" height="52" fill="#8f7c62" stroke="#6f6252" stroke-width="1"/><rect x="38" y="8" width="68" height="64" fill="#c4b08a" stroke="#6f6252" stroke-width="1"/><rect x="54" y="24" width="36" height="32" fill="#fbf8f1" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="8" x2="60.0" y2="18" stroke="#6f6252" stroke-width="1"/><line x1="66.0" y1="8" x2="66.0" y2="18" stroke="#6f6252" stroke-width="1"/><line x1="72.0" y1="8" x2="72.0" y2="18" stroke="#6f6252" stroke-width="1"/><line x1="78.0" y1="8" x2="78.0" y2="18" stroke="#6f6252" stroke-width="1"/><line x1="84.0" y1="8" x2="84.0" y2="18" stroke="#6f6252" stroke-width="1"/><line x1="60.0" y1="62" x2="60.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="66.0" y1="62" x2="66.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="72.0" y1="62" x2="72.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="78.0" y1="62" x2="78.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="84.0" y1="62" x2="84.0" y2="72" stroke="#6f6252" stroke-width="1"/><line x1="96" y1="30.4" x2="106" y2="30.4" stroke="#6f6252" stroke-width="1"/><line x1="96" y1="36.8" x2="106" y2="36.8" stroke="#6f6252" stroke-width="1"/><line x1="96" y1="43.2" x2="106" y2="43.2" stroke="#6f6252" stroke-width="1"/><line x1="96" y1="49.6" x2="106" y2="49.6" stroke="#6f6252" stroke-width="1"/><circle cx="72" cy="40" r="4" fill="#c6c8a6" stroke="#6f6252" stroke-width="1"/></svg>
+        <h3><span class="num">20</span><span class="v-title">دير ومتحف سان ماركو</span></h3>
+        <p class="latin" dir="ltr">San Marco Convent &amp; Museum</p>
+        <p class="meta"><span class="v-loc">فلورنسا، إيطاليا</span><br><span class="v-era">1437–1443، ميكيلوتسو</span></p>
+        <dl>
+          <dt><span class="k-scale">المقياس</span> <em class="k-approx">تقريبي</em></dt><dd><span class="v-foot">44 خلية حول رواق؛ المساحة غير منشورة في مصادرنا</span><br><span class="v-size">طابقان، نحو 10 م †</span></dd>
+          <dt class="k-principle">المبدأ والمادة</dt><dd class="v-pr">رواق متناسب ينظّم الحياة، وفوقه خلايا متكررة لكل منها جدارية؛ جص أبيض وحجر بييترا سيرينا.</dd>
+          <dt class="k-use">التحوّل الوظيفي</dt><dd class="v-fn">دير دومينيكاني ← نصب وطني ومتحف (1869)</dd>
+        </dl>
+        <a class="src" href="https://cultura.gov.it/index.php/luogo/museo-di-san-marco" target="_blank" rel="noopener">المصدر</a>
+      </article>
+    </div>
+    <p class="back"><a href="#stage">العودة إلى النموذج ↑</a></p>
+  </section>
+
   <script>
-    let currentView = '3d';
-    let sectionActive = false;
+    // ============================================================
+    // 0) بطاقة الأرشفة: قصر الباشا (مستقلة عن المشهد ثلاثي الأبعاد)
+    // ============================================================
+    const buildingInfo = {
+      rows: [
+        { label: 'الاسم والموقع | שם ומיקום',
+          ar: 'قصر الباشا (متحف قصر الباشا، قصر آل رضوان)، حي الدرج، البلدة القديمة، غزة',
+          he: 'קסר אל-באשא (ארמון הפאשה), שכונת א-דרג׳, העיר העתיקה, עזה' },
+        { label: 'الطبقات التاريخية | שכבות היסטוריות',
+          ar: 'طابق أرضي مملوكي يُنسب إلى الظاهر بيبرس (القرن 13)، وطابق علوي عثماني في معظمه من عهد آل رضوان',
+          he: 'קומת קרקע ממלוכית המיוחסת לביברס (המאה ה-13) וקומה עליונה עות׳מאנית ברובה מתקופת שושלת רדואן' },
+        { label: 'التكوين | מבנה המתחם',
+          ar: 'مبنيان منفصلان بينهما فناء: شمالي رئيسي (نحو 237 م²) وجنوبي ملحق (نحو 130 م²)، ولكل منهما درج خارجي',
+          he: 'שני מבנים וביניהם חצר: צפוני ראשי (כ-237 מ״ר) ודרומי נלווה (כ-130 מ״ר), ולכל אחד מדרגות חיצוניות' },
+        { label: 'نقش الأسدين | תבליט האריות',
+          ar: 'رنك الظاهر بيبرس. موضعه الموثّق فوق مدخل الواجهة الجنوبية للمبنى الشمالي، ويمكن تبديل موضعه من لوحة التحكم',
+          he: 'סמלו של ביברס. מיקומו המתועד: מעל הכניסה בחזית הדרומית של המבנה הצפוני. ניתן להחליף מיקום בלוח הבקרה' },
+        { label: 'المواد والإنشاء | חומרים ומבנה',
+          ar: 'حجر رملي (كركار) في الأسفل وحجر جيري في الأعلى، أقبية متقاطعة وقباب',
+          he: 'אבן כורכר בחלק התחתון ואבן גיר בעליון, קמרונות צולבים וכיפות' },
+        { label: 'تاريخ الاستخدام | היסטוריה תפקודית',
+          ar: 'مقر حكم ← شرطة وسجن ← مدرسة ← متحف (اكتمل الترميم 2005، والافتتاح 2010)',
+          he: 'מושב שלטון ← משטרה וכלא ← בית ספר ← מוזיאון (השיקום הושלם ב-2005, נפתח ב-2010)' },
+        { label: 'الوضع الحالي | מצב נוכחי',
+          ar: 'متضرر بشدة (نحو 70%) ومغلق كمتحف. بدأت أعمال إنقاذ وترميم في تشرين الثاني 2025. هذا سجل أرشيفي رقمي',
+          he: 'ניזוק קשות (כ-70%) וסגור כמוזיאון. עבודות הצלה ושיקום החלו בנובמבר 2025. זהו תיעוד דיגיטלי' }
+      ],
+      disclaimer: {
+        ar: 'تنبيه: إعادة تصور بارامترية مستلهمة من قصر الباشا — أرشفة رقمية مرجعية. هي تصوّر تفسيري وليست مسحاً هندسياً مطابقاً (1:1). كتلة المبنى الشمالي وواجهاته ودرجه وقبته من ثلاث صور أرشيفية، والمساحات والقاعات الرئيسية من الدراسات؛ أما بوابة المبنى الجنوبي البارزة والدرج الداخلي والارتفاعات وعمق الفناء والحنيات والمزاغل وتوزيع الفتحات فتقديرية.',
+        he: 'הבהרה: שחזור פרמטרי בהשראת קסר אל-באשא — תיעוד דיגיטלי לעיון. זהו שחזור פרשני ולא סריקה מדויקת (1:1). גוש המבנה הצפוני, חזיתותיו, המדרגות והכיפה מבוססים על שלושה תצלומי ארכיון, והשטחים והאולמות על מחקרים; שער המבנה הדרומי, מדרגות הפנים, הגבהים, עומק החצר, הגומחות, חרכי הירי ופריסת הפתחים משוערים.' },
+      sources: 'المصدر البصري | מקור חזותי: أرشيف المتحف الفلسطيني الرقمي، مجموعة يوسف القطب، الصور 0100.01.0920 و0100.01.0923 و0100.01.0972. المصادر | מקורות: دراسة «قصر آل رضوان بغزة»؛ Aldohdar 2020؛ عربي بوست 12/2023 (المواد)؛ مركز حفظ التراث الثقافي. تحديث: 12/2026'
+    };
+    (function initInfoPanel() {
+      const btn = document.getElementById('infoBtn'), panel = document.getElementById('infoPanel');
+      const el = (tag, text, parent, lang, cls) => {
+        const n = document.createElement(tag); n.textContent = text;
+        if (lang) n.lang = lang; if (cls) n.className = cls;
+        parent.appendChild(n); return n;
+      };
+      const dl = el('dl', '', panel);
+      buildingInfo.rows.forEach(r => { el('dt', r.label, dl); el('dd', r.ar, dl, 'ar'); el('dd', r.he, dl, 'he'); });
+      const d = el('div', '', panel, null, 'disclaimer');
+      el('div', buildingInfo.disclaimer.ar, d, 'ar'); el('div', buildingInfo.disclaimer.he, d, 'he');
+      el('p', buildingInfo.sources, panel, null, 'sources');
+      btn.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        btn.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+    })();
 
+    // ============================================================
+    // 1) المعطيات البارامترية (كل القياسات بالمتر)
+    // ============================================================
+    const params = {
+      courtD: 18, hG: 5.4, hU: 5.8, wallT: 1.1,
+      archK: 0.22, voussoirs: 7, ablaq: true, doorOpen: 78, lionsAt: 'south',
+      showUpper: true, showRoof: true, showVault: true, showCourt: true, showLabels: true, wireframe: false,
+      sunAzimuth: 205, sunElevation: 48, animateSun: false,
+      clipOffset: 2.0, clipAxis: 'x', planLevel: 'ground'
+    };
+    const P = 0.2;                          // منسوب أرضية الطابق الأرضي
+    const SLAB = 0.25;                      // سماكة الفاصل بين الطابقين
+    const TP = 0.8;                         // سماكة الجدران الداخلية
+    const PLAN_CUT = 1.75;                  // ارتفاع قطع المسقط فوق الأرضية
+    // مسقط L: W عرض الواجهة الجنوبية (الموثّق 15.2م)، DE عمق الجزء الشرقي، D عمق الجناح الغربي البارز شمالاً، xW حدّه الشرقي
+    const NORTH = { W: 15.2, DE: 14.0, D: 17.4, xW: -0.4 }; // نحو 237.3 م² (الموثّق 237.28)
+    const SOUTH = { W: 15.8, D: 8.2 };      // 129.56 م² (الموثّق 129.56، والواجهة 15.8)
+
+  </script>
+
+  <script>
+    // المشهد كله داخل دالة واحدة، ولا يبدأ إلا بعد اكتمال الصفحة والتأكد من تحميل المكتبات (انظر startScene أسفل الدالة)
+    function initScene() {
+    // ============================================================
+    // 2) المشهد والكاميرات والإضاءة
+    // ============================================================
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdcd6cb);
-    scene.fog = new THREE.FogExp2(0xdcd6cb, 0.011);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(13, 9.5, 15);
+    scene.background = new THREE.Color(0xcfdfec);
+    const aspect = () => window.innerWidth / window.innerHeight;
+    const persp = new THREE.PerspectiveCamera(42, aspect(), 0.3, 320);
+    const ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 230); // للمسقط والواجهة بلا تشوّه منظوري
+    let camera = persp, orthoHalf = 8, currentView = '3d';
+    persp.position.set(25, 24, 33);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.localClippingEnabled = true;
-    document.body.appendChild(renderer.domElement);
+    if ('outputColorSpace' in renderer) renderer.outputColorSpace = 'srgb';
+    else renderer.outputEncoding = THREE.sRGBEncoding;
+    document.getElementById('stage').appendChild(renderer.domElement);
 
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    const controls = new THREE.OrbitControls(persp, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 2.2, 0);
+    controls.minDistance = 1; controls.maxDistance = 160;
 
-    const ambientLight = new THREE.AmbientLight(0xf3eee6, 0.55);
-    scene.add(ambientLight);
-
-    const hemiLight = new THREE.HemisphereLight(0xe6e2da, 0x5c6268, 0.45);
-    scene.add(hemiLight);
-
-    const sun = new THREE.DirectionalLight(0xf5ece0, 1.15);
-    sun.position.set(14, 22, 15);
+    scene.add(new THREE.HemisphereLight(0xdfeaf5, 0xb39a74, 0.55));
+    const sun = new THREE.DirectionalLight(0xfff1d8, 1.0);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 80;
-    const sCam = 22;
-    sun.shadow.camera.left = -sCam;
-    sun.shadow.camera.right = sCam;
-    sun.shadow.camera.top = sCam;
-    sun.shadow.camera.bottom = -sCam;
-    sun.shadow.bias = -0.0005;
-    scene.add(sun);
+    sun.shadow.mapSize.set(4096, 4096);
+    Object.assign(sun.shadow.camera, { left: -31, right: 31, top: 31, bottom: -31, near: 5, far: 130 });
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
+    scene.add(sun, sun.target);
 
-    const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.5);
-
-    function makeStoneTexture(baseHex, mortarHex, repeatX, repeatY) {
-      const cv = document.createElement('canvas');
-      cv.width = 256;
-      cv.height = 256;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 256);
-
-      const rows = 8;
-      const rowH = 256 / rows;
-      ctx.strokeStyle = mortarHex;
-      ctx.lineWidth = 2;
-
-      for (let r = 0; r < rows; r++) {
-        const y = r * rowH;
-        const offset = (r % 2) * 32;
-        for (let x = -32; x < 256; x += 64) {
-          const shade = ((r * 17 + x * 13) % 11) - 5;
-          ctx.fillStyle = shade > 0 ? 'rgba(255,252,245,0.06)' : 'rgba(45,52,58,0.05)';
-          ctx.fillRect(x + offset + 1, y + 1, 62, rowH - 2);
-          ctx.strokeRect(x + offset, y, 64, rowH);
-        }
-      }
-
-      const tex = new THREE.CanvasTexture(cv);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return tex;
-    }
-
-    const wallTex = makeStoneTexture('#e3dcd0', '#b7ada0', 4, 3);
-    const trimTex = makeStoneTexture('#cfc6b8', '#989085', 2, 2);
-
-    const stoneMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, side: THREE.DoubleSide });
-    const archMat = new THREE.MeshStandardMaterial({ map: trimTex, color: 0xd5cdc0, roughness: 0.76, side: THREE.DoubleSide });
-    const vaultMat = new THREE.MeshStandardMaterial({ color: 0xebe6dd, roughness: 0.9, side: THREE.DoubleSide });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x5d646b, roughness: 0.86 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c333a, roughness: 0.25, metalness: 0.25 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x23282d, roughness: 0.55, metalness: 0.65 });
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshStandardMaterial({ color: 0xcbc4b8, roughness: 0.95 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const house = new THREE.Group();
-    scene.add(house);
-
-    const params = {
-      liwanW: 4.6,
-      sideW: 3.4,
-      depth: 5.8,
-      height: 4.5,
-      wallT: 0.65,
-      showVault: true,
-      showBenches: true,
-      showVoussoirs: true,
-      wireframe: false,
-      clipOffset: 0.5,
-      sunAzimuth: 40,
-      sunElevation: 48
-    };
-
-    function updateClip() {
-      clipPlane.constant = params.clipOffset;
-    }
-
+    // حركة الشمس: السمت مع عقارب الساعة من الشمال، والمدخل الجنوبي عند 180
     function updateSun() {
-      const az = THREE.MathUtils.degToRad(params.sunAzimuth);
-      const el = THREE.MathUtils.degToRad(params.sunElevation);
-      const r = 28;
-      const horiz = r * Math.cos(el);
-      sun.position.set(horiz * Math.sin(az), r * Math.sin(el), horiz * Math.cos(az));
-      const lowFactor = 1 - Math.max(0, (35 - params.sunElevation) / 35);
-      sun.intensity = 0.7 + 0.55 * lowFactor;
-      const skyHex = lowFactor < 0.45 ? 0xcfc7bc : 0xdcd6cb;
-      sun.color.setHex(lowFactor < 0.45 ? 0xe7d6c3 : 0xf5ece0);
-      scene.background.setHex(skyHex);
-      scene.fog.color.setHex(skyHex);
+      const az = params.sunAzimuth * Math.PI / 180, el = params.sunElevation * Math.PI / 180, D = 65;
+      sun.target.position.set(0, 2, 0);
+      sun.position.set(Math.sin(az) * Math.cos(el) * D, 2 + Math.sin(el) * D, -Math.cos(az) * Math.cos(el) * D);
+      const k = Math.min(1, params.sunElevation / 35);
+      sun.color.setRGB(1, 0.72 + 0.24 * k, 0.48 + 0.42 * k);
+      sun.intensity = 0.4 + 0.45 * k;
     }
 
-    function setView(v) {
-      currentView = v;
-      document.getElementById('btn-3d').classList.toggle('active', v === '3d');
-      document.getElementById('btn-plan').classList.toggle('active', v === 'plan');
-      document.getElementById('btn-front').classList.toggle('active', v === 'front');
+    // ============================================================
+    // 3) خامات إجرائية (CanvasTexture) مع mipmaps و anisotropy
+    // ============================================================
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-      if (v === '3d') camera.position.set(13, 9.5, 15);
-      if (v === 'plan') camera.position.set(0, 22, 0.1);
-      if (v === 'front') camera.position.set(0, 3.2, 16);
-      controls.target.set(0, 2.2, 0);
-      controls.update();
+    // meters = طول ضلع الخامة في الواقع، لأن إحداثيات UV كلها بالمتر
+    function makeTex(size, meters, draw, isColor = true) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = size;
+      draw(cv.getContext('2d'), size);
+      const tx = new THREE.CanvasTexture(cv);
+      tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+      tx.repeat.set(1 / meters, 1 / meters);
+      tx.generateMipmaps = true;
+      tx.minFilter = THREE.LinearMipmapLinearFilter;
+      tx.magFilter = THREE.LinearFilter;
+      tx.anisotropy = maxAniso;
+      if (isColor) { if ('colorSpace' in tx) tx.colorSpace = 'srgb'; else tx.encoding = THREE.sRGBEncoding; }
+      return tx;
     }
-
-    function toggleSection() {
-      sectionActive = !sectionActive;
-      document.getElementById('secBtn').classList.toggle('active', sectionActive);
-      const planes = sectionActive ? [clipPlane] : [];
-      [stoneMat, archMat, vaultMat, floorMat, glassMat, ironMat].forEach(m => (m.clippingPlanes = planes));
-    }
-
-    function roundVal(n) {
-      return Math.round(n * 100) / 100;
-    }
-
-    function build() {
-      params.height = THREE.MathUtils.clamp(params.height, params.liwanW * 0.78, params.liwanW * 1.35);
-      params.depth = THREE.MathUtils.clamp(params.depth, params.liwanW * 1.0, params.liwanW * 1.85);
-
-      while (house.children.length) house.remove(house.children[0]);
-      [stoneMat, archMat, vaultMat].forEach(m => (m.wireframe = params.wireframe));
-
-      const totW = params.liwanW + params.sideW * 2;
-      const d = params.depth;
-      const h = params.height;
-      const t = params.wallT;
-      const archH = roundVal((params.liwanW / 2) * Math.sqrt(3));
-
-      document.getElementById('dims').innerHTML =
-        '<b>المعطيات المعمارية (حجر جيري):</b><br>' +
-        '• عرض الليوان: ' + params.liwanW + 'م | ارتفاع القوس: ' + archH + 'م<br>' +
-        '• مساحة الليوان: ' + roundVal(params.liwanW * d) + 'م² | سماكة الجدار: ' + t + 'م';
-
-      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 1.4, 0.4, d + 2.2), floorMat);
-      base.position.set(0, 0.2, 0.5);
-      base.receiveShadow = true;
-      house.add(base);
-
-      for (let i = 0; i < 3; i++) {
-        const st = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + 1.0 - i * 0.35, 0.16, 0.42), archMat);
-        st.position.set(0, 0.08 + i * 0.16, d / 2 + 1.55 - i * 0.38);
-        st.castShadow = true;
-        st.receiveShadow = true;
-        house.add(st);
+    const tone = (r, g, b, v) => 'rgb(' + [r, g, b].map(c => Math.max(0, Math.min(255, Math.round(c + v)))).join(',') + ')';
+    function speckle(c, s, n, a, rMax) {
+      for (let i = 0; i < n; i++) {
+        c.fillStyle = (rnd() > 0.5 ? 'rgba(255,250,235,' : 'rgba(95,75,45,') + (rnd() * a).toFixed(3) + ')';
+        c.beginPath(); c.arc(rnd() * s, rnd() * s, 0.6 + rnd() * rMax, 0, 7); c.fill();
       }
+    }
+    // مداميك حجرية: 8 مداميك بارتفاع 30 سم بفواصل متخالفة
+    const courses = [];
+    for (let r = 0; r < 8; r++) {
+      const cuts = [], n = 4 + (r % 2); let x = (r % 2) * 0.09 + rnd() * 0.04;
+      for (let i = 0; i < n; i++) { cuts.push(x); x += (1 / n) * (0.85 + rnd() * 0.3); }
+      courses.push(cuts.filter(v => v < 0.93));
+    }
+    function ashlar(c, s, fill, joint, jw) {
+      const h = s / 8;
+      courses.forEach((cuts, r) => cuts.forEach((x0, i) => {
+        const x1 = i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + 1;
+        const paint = off => { c.fillRect((x0 + off) * s, r * h, (x1 - x0) * s, h); };
+        c.fillStyle = fill(); paint(0); paint(-1);
+      }));
+      if (joint) {
+        c.strokeStyle = joint; c.lineWidth = jw; c.beginPath();
+        courses.forEach((cuts, r) => {
+          c.moveTo(0, r * h); c.lineTo(s, r * h);
+          cuts.forEach(x => { c.moveTo(x * s, r * h); c.lineTo(x * s, (r + 1) * h); });
+        });
+        c.stroke();
+      }
+    }
+    const stoneTex = makeTex(1024, 2.4, (c, s) => {
+      ashlar(c, s, () => tone(214, 202, 178, (rnd() - 0.5) * 24), null, 0);
+      speckle(c, s, 5200, 0.13, 3.2);
+      ashlar(c, s, () => 'rgba(0,0,0,0)', 'rgba(150,128,94,0.75)', 5);
+    });
+    const stoneBump = makeTex(1024, 2.4, (c, s) => {
+      ashlar(c, s, () => tone(190, 190, 190, (rnd() - 0.5) * 30), null, 0);
+      speckle(c, s, 4000, 0.2, 3);
+      ashlar(c, s, () => 'rgba(0,0,0,0)', '#4a4a4a', 8);
+    }, false);
+    const dressedTex = makeTex(512, 1.1, (c, s) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, s, s); speckle(c, s, 2600, 0.16, 2.6); });
+    const plasterTex = makeTex(512, 2.6, (c, s) => { c.fillStyle = '#f1e9da'; c.fillRect(0, 0, s, s); speckle(c, s, 1500, 0.06, 9); });
+    const paveTex = makeTex(1024, 3.2, (c, s) => {
+      ashlar(c, s, () => tone(188, 172, 142, (rnd() - 0.5) * 30), null, 0);
+      speckle(c, s, 4200, 0.14, 4);
+      ashlar(c, s, () => 'rgba(0,0,0,0)', 'rgba(112,96,70,0.7)', 6);
+    });
+    const earthTex = makeTex(512, 6, (c, s) => { c.fillStyle = '#c0ab82'; c.fillRect(0, 0, s, s); speckle(c, s, 3800, 0.13, 5); });
+    // بلاط زخرفي لأرضية الليوان: نجمة ثمانية داخل بلاطة 50 سم
+    const tileTex = makeTex(512, 1.0, (c, s) => {
+      const q = s / 2;
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+        const cx = (i + 0.5) * q, cy = (j + 0.5) * q;
+        c.fillStyle = '#ddd0b4'; c.fillRect(i * q, j * q, q, q);
+        c.fillStyle = '#8c4a38';
+        [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(p => {
+          c.beginPath(); c.moveTo((i + p[0]) * q, (j + p[1]) * q);
+          c.lineTo((i + p[0]) * q + (p[0] ? -1 : 1) * q * 0.22, (j + p[1]) * q);
+          c.lineTo((i + p[0]) * q, (j + p[1]) * q + (p[1] ? -1 : 1) * q * 0.22); c.fill();
+        });
+        [['#4d6468', 0.29], ['#d9c79f', 0.16]].forEach(([col, r]) => {
+          c.fillStyle = col;
+          [0, Math.PI / 4].forEach(a => { c.save(); c.translate(cx, cy); c.rotate(a); c.fillRect(-r * q, -r * q, 2 * r * q, 2 * r * q); c.restore(); });
+        });
+        c.strokeStyle = 'rgba(105,88,62,0.65)'; c.lineWidth = 4; c.strokeRect(i * q, j * q, q, q);
+      }
+      speckle(c, s, 900, 0.08, 3);
+    });
+    const woodTex = makeTex(512, 1.0, (c, s) => {
+      for (let i = 0; i < 6; i++) {
+        c.fillStyle = tone(112, 74, 42, (rnd() - 0.5) * 22); c.fillRect(i * s / 6, 0, s / 6 + 1, s);
+        c.fillStyle = 'rgba(40,22,10,0.7)'; c.fillRect(i * s / 6, 0, 4, s);
+      }
+      for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(50,28,12,' + (rnd() * 0.2).toFixed(2) + ')'; c.fillRect(rnd() * s, 0, 1 + rnd() * 3, s); }
+    });
 
-      const liwanFloor = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + t * 2, 0.08, d - t), floorMat);
-      liwanFloor.position.set(0, 0.44, 0);
-      liwanFloor.receiveShadow = true;
-      house.add(liwanFloor);
+    // ============================================================
+    // 4) المواد: الوجه الداخلي لأي كتلة مقطوعة يظهر بلون مصمت (Poché)
+    // ============================================================
+    const allMats = [];
+    // تعتيق إجرائي منخفض التردد (لا يسبب تموّجاً): بقع لونية ورطوبة قرب الأرض
+    const WEATHER = `uniform vec3 uPoche; uniform float uWeather; varying vec3 vWP;
+      float h3(vec3 p) { p = fract(p * 0.3183 + vec3(0.1, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      vec3 weather(vec3 p) {
+        float n = 0.6 * n3(p * 0.55 + 7.0) + 0.4 * n3(p * vec3(2.1, 0.7, 2.1) + 31.0);
+        float damp = 1.0 - smoothstep(0.1, 1.6, p.y + n * 0.8);
+        vec3 c = mix(vec3(0.72, 0.69, 0.63), vec3(1.07, 1.05, 1.02), smoothstep(0.2, 0.72, n)) * (1.0 - 0.2 * damp);
+        return mix(vec3(1.0), c, uWeather); }\n`;
+    function solidMat(opts, poche) {
+      const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }, opts));
+      const col = new THREE.Color(poche === undefined ? 0x7a3b2e : poche);
+      m.userData.poche = { value: new THREE.Vector3(col.r, col.g, col.b) };
+      m.userData.weather = { value: 0.45 };
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uPoche = m.userData.poche; sh.uniforms.uWeather = m.userData.weather;
+        sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = WEATHER + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= weather(vWP);').replace('#include <dithering_fragment>',
+          '#include <dithering_fragment>\n if (!gl_FrontFacing) gl_FragColor = vec4(uPoche, 1.0);');
+      };
+      allMats.push(m); return m;
+    }
+    const stoneMat = solidMat({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.012 });
+    // نفس خامة stoneTex بلون أدفأ وأغمق لمداميك الكركار المملوكية؛ والحجر الجيري العثماني يبقى فاتحاً
+    const kurkarMat = solidMat({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.024, color: 0xcbb288, roughness: 1 });
+    // القباب من حجر السقف والجدران نفسه، مطفأة اللمعان وبمداميك ظاهرة
+    const domeMat = solidMat({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.022, color: 0xcfbd98, roughness: 1 });
+    const plasterMat = solidMat({ map: plasterTex, color: 0xd8c8aa, roughness: 1 });                 // قصارة كلسية متآكلة
+    const frameMat = solidMat({ color: 0x4a4a45, roughness: 0.8 }, 0x2a2a28), barkMat = solidMat({ color: 0x6b5844, roughness: 1 }, 0x4b3a2a), thatchMat = solidMat({ color: 0x9a8260, roughness: 1 }, 0x6b5844);
+    const soilMat = solidMat({ color: 0x7a6a48, roughness: 1 }, 0x5a4a30), leafDark = solidMat({ color: 0x33472a, roughness: 1, flatShading: true }, 0x33472a);
+    const palmMat = new THREE.MeshStandardMaterial({ color: 0x6f8248, roughness: 1, side: THREE.DoubleSide }), glassDark = new THREE.MeshStandardMaterial({ color: 0x2a3033, roughness: 0.35, side: THREE.DoubleSide });
+    allMats.push(palmMat, glassDark); stoneMat.color.set(0xe3d3b2);
+    [stoneMat, kurkarMat, domeMat, plasterMat].forEach(m => { m.userData.weather.value = 1; });
+    const archMats = [0xcdbd9d, 0xc3b190, 0xd6c8ab].map(c => solidMat({ map: dressedTex, color: c, roughness: 0.8 }));
+    const archMat = archMats[0];
+    const darkStone = solidMat({ map: dressedTex, color: 0xa0675a, roughness: 0.8 });   // للأبلق
+    const vaultMat = solidMat({ map: plasterTex, roughness: 0.95 });
+    const floorMat = solidMat({ map: paveTex }, 0x8d7a5e);
+    const tileMat = solidMat({ map: tileTex, roughness: 0.6 }, 0x8d7a5e);
+    const woodMat = solidMat({ map: woodTex, roughness: 0.75 }, 0x4b2c17);
+    const ironMat = solidMat({ color: 0x2b2b2b, roughness: 0.5, metalness: 0.4 }, 0x1a1a1a);
+    const leafMat = solidMat({ color: 0x4f6234, roughness: 1, flatShading: true }, 0x66793f);
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9fc0c8, roughness: 0.1, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+    allMats.push(glassMat);
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(totW, h, t), stoneMat);
-      back.position.set(0, h / 2 + 0.4, -d / 2 + t / 2);
-      back.castShadow = true;
-      back.receiveShadow = true;
-      house.add(back);
+    const ground = new THREE.Mesh(boxGeo(180, 20, 180), new THREE.MeshStandardMaterial({ map: earthTex, roughness: 1 }));
+    ground.position.y = -10; ground.receiveShadow = true; scene.add(ground);
+    scene.fog = new THREE.Fog(0xcfdfec, 80, 170);
 
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.35, t + 0.12), archMat);
-      doorFrame.position.set(0, 1.57, -d / 2 + t / 2);
-      house.add(doorFrame);
+    // ============================================================
+    // 5) أدوات هندسية
+    // ============================================================
+    const V2 = (x, y) => new THREE.Vector2(x, y);
+    function add(parent, geo, mat, x = 0, y = 0, z = 0, cast = true) {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+      m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
+    }
+    // صندوق بإحداثيات خامة مترية حتى لا يتمدد نقش الحجر
+    function boxGeo(w, h, d) {
+      const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+      const su = [d, d, w, w, w, w], sv = [h, h, d, d, h, h];
+      for (let i = 0; i < 24; i++) { const f = i >> 2; uv.setXY(i, uv.getX(i) * su[f], uv.getY(i) * sv[f]); }
+      return g;
+    }
+    const box = (p, mat, w, h, d, x, y, z) => add(p, boxGeo(w, h, d), mat, x, y, z);
+    function extrude(pts, depth, holes, bevel) {
+      if (THREE.ShapeUtils.isClockWise(pts)) pts = pts.slice().reverse(); // اتجاه موحّد حتى تُقلب الثقوب صحيحاً
+      const s = new THREE.Shape(pts);
+      (holes || []).forEach(h => s.holes.push(new THREE.Path(h)));
+      const b = bevel || 0;
+      const g = new THREE.ExtrudeGeometry(s, { depth: depth - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, steps: 1, curveSegments: 12 });
+      if (b) g.translate(0, 0, b);
+      return g;
+    }
+    // قوس مدبب ثنائي المركز: المركزان عند (+c) و(-c) على خط المنبت، ونصف القطر R
+    // الارتفاع الحقيقي = sqrt(R^2 - c^2)
+    const rise = (hw, k) => hw * Math.sqrt(1 + 2 * k);
+    function arcPt(c, R, sy, th, side) { return V2(side * (R * Math.cos(th) - c), sy + R * Math.sin(th)); }
+    function archPts(c, R, sy, n = 16) {
+      const tm = Math.acos(c / R), out = [];
+      for (let i = 0; i <= n; i++) out.push(arcPt(c, R, sy, tm * i / n, -1));
+      for (let i = n - 1; i >= 0; i--) out.push(arcPt(c, R, sy, tm * i / n, 1));
+      return out; // من اليسار إلى الرأس إلى اليمين
+    }
+    // o = { x, hw, sill, spring, k }
+    function openingPts(o, inset = 0, n = 12) {
+      if (o.rect) return [V2(o.x - o.hw, o.sill), V2(o.x - o.hw, o.top), V2(o.x + o.hw, o.top), V2(o.x + o.hw, o.sill)];
+      const c = o.hw * o.k, R = o.hw + c - inset, b = o.sill + inset;
+      const pts = [V2(-(o.hw - inset), b)].concat(archPts(c, R, o.spring, n), [V2(o.hw - inset, b)]);
+      return pts.map(p => V2(p.x + o.x, p.y));
+    }
+    const circlePts = (x, y, r, n = 40) => Array.from({ length: n }, (_, i) => V2(x + r * Math.cos(i / n * 2 * Math.PI), y + r * Math.sin(i / n * 2 * Math.PI)));
 
-      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.15, t + 0.16), ironMat);
-      doorLeaf.position.set(0, 1.47, -d / 2 + t / 2);
-      house.add(doorLeaf);
+    // جدار بسماكة حقيقية: الأبواب تقطع الحد السفلي، والشبابيك والقمريات ثقوب نافذة
+    function wallGeo(len, h, t, doors, windows, rounds) {
+      const pts = [V2(-len / 2, 0)];
+      doors.slice().sort((a, b) => a.x - b.x).forEach(d => pts.push(...openingPts(Object.assign({}, d, { sill: 0 }), 0, 20)));
+      pts.push(V2(len / 2, 0), V2(len / 2, h), V2(-len / 2, h));
+      return extrude(pts, t, (windows || []).map(w => openingPts(w)).concat((rounds || []).map(r => circlePts(r.x, r.y, r.r))));
+    }
 
-      [-1, 1].forEach(s => {
-        const cx = s * (params.liwanW / 2 + params.sideW / 2);
-
-        const wOut = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
-        wOut.position.set(s * (totW / 2 - t / 2), h / 2 + 0.4, 0);
-        wOut.castShadow = true;
-        wOut.receiveShadow = true;
-        house.add(wOut);
-
-        const wIn = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
-        wIn.position.set(s * (params.liwanW / 2 + t / 2), h / 2 + 0.4, 0);
-        wIn.castShadow = true;
-        wIn.receiveShadow = true;
-        house.add(wIn);
-
-        const wFront = new THREE.Mesh(new THREE.BoxGeometry(params.sideW, h, t), stoneMat);
-        wFront.position.set(cx, h / 2 + 0.4, d / 2 - t / 2);
-        wFront.castShadow = true;
-        wFront.receiveShadow = true;
-        house.add(wFront);
-
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.18, t + 0.34), archMat);
-        sill.position.set(cx, h * 0.48 - 0.55, d / 2 - t / 2 + 0.08);
-        house.add(sill);
-
-        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.86, t + 0.12), archMat);
-        winFrame.position.set(cx, h * 0.48 + 0.4, d / 2 - t / 2);
-        house.add(winFrame);
-
-        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.56, t + 0.16), glassMat);
-        winGlass.position.set(cx, h * 0.48 + 0.4, d / 2 - t / 2);
-        house.add(winGlass);
-
-        for (let b = -1; b <= 1; b++) {
-          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.54, 8), ironMat);
-          bar.position.set(cx + b * 0.3, h * 0.48 + 0.4, d / 2 + 0.04);
-          house.add(bar);
-        }
-
-        const colX = s * (params.liwanW / 2 - 0.12);
-        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.25, 0.62), archMat);
-        plinth.position.set(colX, 0.52, d / 2 - t / 2);
-        house.add(plinth);
-
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, h * 0.55 - 0.25, 18), archMat);
-        col.position.set(colX, (h * 0.55 + 0.25) / 2 + 0.4, d / 2 - t / 2);
-        col.castShadow = true;
-        house.add(col);
-
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.3, 0.68), archMat);
-        cap.position.set(colX, h * 0.55 + 0.4, d / 2 - t / 2);
-        house.add(cap);
-
-        if (params.showBenches) {
-          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, d * 0.52), archMat);
-          bench.position.set(s * (params.liwanW / 2 - 0.35), 0.66, -0.3);
-          bench.castShadow = true;
-          bench.receiveShadow = true;
-          house.add(bench);
+    // حجارة القوس (voussoirs) بفواصل شعاعية + حجر المفتاح
+    function voussoirs(p, o, q) {
+      const c = o.hw * o.k, R = o.hw + c, lip = q.lip === undefined ? 0.015 : q.lip;
+      const tm = Math.acos(c / R), step = tm / (q.n + 0.5), end = q.n * step, joint = 0.006 / R;
+      const depth = q.z1 - q.z0;
+      [-1, 1].forEach(side => {
+        for (let i = 0; i < q.n; i++) {
+          const a = i * step + joint, b = (i + 1) * step - joint, pts = [];
+          for (let j = 0; j <= 3; j++) pts.push(arcPt(c, R - lip, o.spring, a + (b - a) * j / 3, side));
+          for (let j = 3; j >= 0; j--) pts.push(arcPt(c, R + q.ring, o.spring, a + (b - a) * j / 3, side));
+          const mat = params.ablaq && !noAblaq && i % 2 ? darkStone : archMats[(i * 2 + (side > 0 ? 1 : 0)) % 3];
+          add(p, extrude(pts, depth, null, q.bevel), mat, o.x, 0, q.z0);
         }
       });
-
-      const shape = new THREE.Shape();
-      const hw = params.liwanW / 2;
-      const sy = h * 0.55;
-      shape.moveTo(-hw, 0);
-      shape.lineTo(-hw, h);
-      shape.lineTo(hw, h);
-      shape.lineTo(hw, 0);
-      shape.lineTo(hw, sy);
-      shape.quadraticCurveTo(hw * 0.85, h * 0.88, 0, h * 0.93);
-      shape.quadraticCurveTo(-hw * 0.85, h * 0.88, -hw, sy);
-      shape.lineTo(-hw, 0);
-
-      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), archMat);
-      arch.position.set(0, 0.4, d / 2 - t);
-      arch.castShadow = true;
-      arch.receiveShadow = true;
-      house.add(arch);
-
-      if (params.showVoussoirs) {
-        const count = 9;
-        for (let i = 0; i < count; i++) {
-          const tNorm = i / (count - 1);
-          const angle = Math.PI * (0.12 + 0.76 * tNorm);
-          const vx = Math.cos(angle) * (hw * 0.92);
-          const vy = 0.4 + sy + Math.sin(angle) * (h * 0.35);
-          const vMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.14), stoneMat);
-          vMesh.position.set(vx, vy, d / 2 + 0.04);
-          vMesh.rotation.z = angle - Math.PI / 2;
-          house.add(vMesh);
+      const R2 = R + q.ring + q.keyExt, kb = end + joint;
+      const key = [arcPt(c, R - lip, o.spring, kb, -1), arcPt(c, R - lip, o.spring, Math.acos(c / (R - lip)), -1), arcPt(c, R - lip, o.spring, kb, 1),
+                   arcPt(c, R2, o.spring, kb - 0.02, 1), arcPt(c, R2, o.spring, kb - 0.02, -1)];
+      add(p, extrude(key, depth + q.keyProj * (q.both ? 2 : 1), null, q.bevel), (params.ablaq && !noAblaq) ? darkStone : archMats[2], o.x, 0, q.z0 - (q.both || q.flip ? q.keyProj : 0));
+    }
+    // إطار حجري كامل لفتحة: أكتاف متناوبة + قوس + عتبة
+    function surround(p, o, q) {
+      voussoirs(p, o, q);
+      const h = o.spring - o.sill, n = Math.max(2, Math.round(h / 0.3)), sh = h / n, d = q.z1 - q.z0;
+      [-1, 1].forEach(s => {
+        for (let i = 0; i < n; i++) {
+          const w = i % 2 ? q.ring : q.ring * 1.45;
+          const pts = [V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, sh - 0.008), V2(-w / 2, sh - 0.008)];
+          add(p, extrude(pts, d, null, q.bevel), archMats[(i + (s > 0 ? 1 : 0)) % 3], o.x + s * (o.hw + w / 2 - 0.01), o.sill + i * sh, q.z0);
         }
+      });
+    }
+    // شباك مقوّس: إطار خشبي + زجاج + شبك حديدي + جلسة بارزة
+    function windowUnit(p, o, t) {
+      surround(p, o, { n: 4, ring: 0.2, z0: t - 0.12, z1: t + 0.05, keyExt: 0.02, keyProj: 0.02, bevel: 0.008 });
+      const zf = t * 0.3, at = Object.assign({}, o, { x: 0 });
+      add(p, extrude(openingPts(at, 0.002), 0.07, [openingPts(at, 0.07)]), woodMat, o.x, 0, zf);
+      box(p, woodMat, 0.05, o.spring - o.sill, 0.06, o.x, (o.sill + o.spring) / 2, zf + 0.035);
+      box(p, woodMat, o.hw * 2 - 0.02, 0.06, 0.065, o.x, o.spring, zf + 0.035);
+      add(p, new THREE.ShapeGeometry(new THREE.Shape(openingPts(at, 0.05))), glassMat, o.x, 0, zf + 0.035, false);
+      const c = o.hw * o.k, R = o.hw + c, zi = t - 0.2;
+      for (let i = -2; i <= 2; i++) {
+        const x = i * o.hw / 2.7, top = o.spring + Math.sqrt(R * R - Math.pow(Math.abs(x) + c, 2));
+        add(p, new THREE.CylinderGeometry(0.011, 0.011, top - o.sill, 6), ironMat, o.x + x, (top + o.sill) / 2, zi);
       }
-
-      if (params.showVault) {
-        const v1 = new THREE.Mesh(
-          new THREE.CylinderGeometry(params.liwanW / 2, params.liwanW / 2, d - t, 28, 1, true, 0, Math.PI),
-          vaultMat
-        );
-        v1.rotation.z = Math.PI / 2;
-        v1.rotation.y = Math.PI / 2;
-        v1.position.set(0, h * 0.55 + 0.4, 0);
-        house.add(v1);
-
-        [-0.32, 0.32].forEach(frac => {
-          const rib = new THREE.Mesh(
-            new THREE.CylinderGeometry(params.liwanW / 2 - 0.02, params.liwanW / 2 - 0.02, 0.28, 24, 1, true, 0, Math.PI),
-            archMat
-          );
-          rib.rotation.z = Math.PI / 2;
-          rib.rotation.y = Math.PI / 2;
-          rib.position.set(0, h * 0.55 + 0.4, d * frac);
-          house.add(rib);
-        });
-      }
-
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.4, 0.32, d + 0.4), stoneMat);
-      roof.position.set(0, h + 0.56, 0);
-      roof.castShadow = true;
-      roof.receiveShadow = true;
-      house.add(roof);
-
-      const cornice = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.65, 0.16, d + 0.65), archMat);
-      cornice.position.set(0, h + 0.42, 0);
-      house.add(cornice);
-
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.35, 0.48, 0.24), archMat);
-      parapet.position.set(0, h + 0.92, d / 2 + 0.05);
-      parapet.castShadow = true;
-      house.add(parapet);
+      for (let y = o.sill + 0.25; y < o.spring + 0.05; y += 0.3) box(p, ironMat, o.hw * 2, 0.022, 0.012, o.x, y, zi);
+    }
+    // قبو متقاطع مدبب ككتلة مغلقة: الارتفاع = الغلاف الأعلى لقبوين متعامدين
+    function crossVaultGeo(hw, hd, k, spring, top) {
+      const c = hw * k, R = hw + c, tm = Math.acos(c / R), N = 22, pos = [], uvs = [], idx = [];
+      const prof = [];
+      for (let i = 0; i <= N; i++) { const th = tm * (1 - i / N); prof.push({ a: Math.max(0, (R * Math.cos(th) - c) / hw), y: spring + R * Math.sin(th), s: R * tm * i / N }); }
+      const vert = (x, y, z, u, v) => { pos.push(x, y, z); uvs.push(u, v); return pos.length / 3 - 1; };
+      const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+      const tri = (i, j, l, dir) => { // توجيه المثلث نحو الخارج دائماً
+        A.fromArray(pos, i * 3); B.fromArray(pos, j * 3); C.fromArray(pos, l * 3);
+        const n = B.sub(A).cross(C.sub(A)); if (n.lengthSq() < 1e-14) return;
+        if (n.dot(dir) >= 0) idx.push(i, j, l); else idx.push(i, l, j);
+      };
+      const strip = (rows, dir) => { for (let i = 0; i < rows.length - 1; i++) { tri(rows[i][0], rows[i][1], rows[i + 1][1], dir); tri(rows[i][0], rows[i + 1][1], rows[i + 1][0], dir); } };
+      const down = new THREE.Vector3(0, -1, 0);
+      [-1, 1].forEach(sa => [-1, 1].forEach(sb => {
+        strip(prof.map(p => [vert(sa * p.a * hw, p.y, sb * p.a * hd, p.s, p.a * hd), vert(sa * p.a * hw, p.y, sb * hd, p.s, hd)]), down);
+        strip(prof.map(p => [vert(sb * p.a * hw, p.y, sa * p.a * hd, p.a * hw, p.s), vert(sb * hw, p.y, sa * p.a * hd, hw, p.s)]), down);
+        strip(prof.map(p => [vert(sa * p.a * hw, p.y, sb * hd, p.a * hw, p.y), vert(sa * p.a * hw, top, sb * hd, p.a * hw, top)]), new THREE.Vector3(0, 0, sb));
+        strip(prof.map(p => [vert(sb * hw, p.y, sa * p.a * hd, p.a * hd, p.y), vert(sb * hw, top, sa * p.a * hd, p.a * hd, top)]), new THREE.Vector3(sb, 0, 0));
+      }));
+      strip([[vert(-hw, top, -hd, 0, 0), vert(hw, top, -hd, 1, 0)], [vert(-hw, top, hd, 0, 1), vert(hw, top, hd, 1, 1)]], new THREE.Vector3(0, 1, 0));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx); g.computeVertexNormals(); return g;
     }
 
-    build();
-    updateSun();
-    updateClip();
+    // ============================================================
+    // 6) وحدات البناء: جدران، أبواب، مزاغل، حنيات، أدراج، أقبية
+    // ============================================================
+    const levels = { ground: new THREE.Group(), vaults: new THREE.Group(), upper: new THREE.Group(), upperVaults: new THREE.Group(), roof: new THREE.Group(), court: new THREE.Group() };
+    const labels = new THREE.Group();
+    scene.add(...Object.values(levels), labels);
+    const E = 0.004; // فرجة 4 مم تمنع تطابق الأسطح ليظهر لون القطع نظيفاً
+    const clearGroup = g => { g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); while (g.children.length) g.remove(g.children[0]); };
+    const roundVal = n => Math.round(n * 100) / 100;
 
-    const gui = new lil.GUI({ title: 'التحكم البارامتري' });
-    gui.add(params, 'liwanW', 3.2, 6.5, 0.1).name('عرض الليوان (م)').onChange(build);
-    gui.add(params, 'sideW', 2.5, 5.0, 0.1).name('عرض الغرف (م)').onChange(build);
-    gui.add(params, 'depth', 4.2, 8.5, 0.1).name('عمق البيت (م)').onChange(build);
-    gui.add(params, 'height', 3.5, 6.2, 0.1).name('ارتفاع الطابق (م)').onChange(build);
-    gui.add(params, 'wallT', 0.45, 1.0, 0.05).name('سماكة الحجر (م)').onChange(build);
-    gui.add(params, 'showVault').name('إظهار القبو الداخلي').onChange(build);
-    gui.add(params, 'showBenches').name('مصاطب الليوان').onChange(build);
-    gui.add(params, 'showVoussoirs').name('أحجار القوس').onChange(build);
-    gui.add(params, 'wireframe').name('عرض هيكلي').onChange(build);
+    // دمج كل العناصر المشتركة في المادة داخل شبكة واحدة لتخفيف العرض
+    function mergeLevel(group) {
+      group.updateMatrixWorld(true);
+      const buckets = new Map();
+      group.traverse(m => {
+        if (!m.isMesh) return;
+        const key = m.material.uuid + m.castShadow;
+        if (!buckets.has(key)) buckets.set(key, { mat: m.material, cast: m.castShadow, list: [] });
+        buckets.get(key).list.push(m);
+      });
+      const out = [];
+      buckets.forEach(b => {
+        const parts = b.list.map(m => {
+          const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+          g.applyMatrix4(m.matrixWorld);
+          if (m.matrixWorld.determinant() < 0) ['position', 'normal', 'uv'].forEach(n => { // انعكاس: نقلب ترتيب المثلث
+            const a = g.attributes[n], k = a.itemSize;
+            for (let i = 0; i < a.count; i += 3) for (let j = 0; j < k; j++) { const p = (i + 1) * k + j, q = (i + 2) * k + j, v = a.array[p]; a.array[p] = a.array[q]; a.array[q] = v; }
+          });
+          return g;
+        });
+        const geo = new THREE.BufferGeometry();
+        [['position', 3], ['normal', 3], ['uv', 2]].forEach(([n, k]) => {
+          const arr = new Float32Array(parts.reduce((t, g) => t + g.attributes.position.count * k, 0)); let off = 0;
+          parts.forEach(g => { arr.set(g.attributes[n].array, off); off += g.attributes[n].array.length; });
+          geo.setAttribute(n, new THREE.BufferAttribute(arr, k));
+        });
+        parts.forEach(g => g.dispose());
+        const mesh = new THREE.Mesh(geo, b.mat); mesh.castShadow = b.cast; mesh.receiveShadow = true; out.push(mesh);
+      });
+      clearGroup(group); out.forEach(m => group.add(m));
+    }
 
-    const clipFolder = gui.addFolder('المقطع (חתך)');
-    clipFolder.add(params, 'clipOffset', -4.5, 4.5, 0.1).name('إزاحة القطع (م)').onChange(updateClip);
+    // باب: إطار بارز عند z=0 ودرفتان تفتحان نحو z=t (flip يعكسه للأبواب الخارجية)
+    function doorUnit(p, o, t, flip, main) {
+      const g = new THREE.Group(); g.position.set(o.x, 0, flip ? t : 0); g.rotation.y = flip ? Math.PI : 0; p.add(g);
+      const d = Object.assign({}, o, { x: 0, sill: 0 });
+      surround(g, d, main ? { n: params.voussoirs, ring: 0.36, z0: -0.07, z1: 0.3, keyExt: 0.12, keyProj: 0.05, flip: true, bevel: 0.012 }
+                          : { n: 5, ring: 0.2, z0: -0.04, z1: 0.14, keyExt: 0.06, keyProj: 0.02, flip: true, bevel: 0.008 });
+      box(g, archMats[2], o.hw * 2, 0.04, t + 0.1, 0, 0.02, t / 2);
+      if (o.open) return;
+      const lw = o.hw - 0.02, a = (tour.doors ? Math.max(78, params.doorOpen) : params.doorOpen) * Math.PI / 180;
+      [-1, 1].forEach(e => {
+        const leaf = new THREE.Group(); leaf.position.set(e * lw, 0.05, t + 0.02); leaf.rotation.y = e * a; g.add(leaf);
+        const c = o.hw * o.k, R = o.hw + c - 0.02, pts = [V2(0, 0)];
+        for (let i = 0; i <= 8; i++) { const x = lw * i / 8; pts.push(V2(-e * x, o.spring - 0.07 + Math.sqrt(Math.max(0, R * R - Math.pow(lw - x + c, 2))))); }
+        pts.push(V2(-e * lw, 0));
+        add(leaf, extrude(pts, 0.06), woodMat);
+        [0.4, 1.1, 1.75].forEach(y => box(leaf, woodMat, lw * 0.86, 0.12, 0.1, -e * lw / 2, y, 0.03));
+        add(leaf, new THREE.TorusGeometry(0.05, 0.011, 6, 14), ironMat, -e * (lw - 0.1), 1.15, -0.012);
+      });
+    }
+    // مزغل دفاعي: شق ضيق بعقد مدبب داخل تجويف أوسع
+    function slitUnit(p, o, t) {
+      const c = o.hw * o.k, R = o.hw + c;
+      add(p, extrude(archPts(c, R + 0.12, o.spring, 8).concat(archPts(c, R, o.spring, 8).reverse()), 0.1), archMats[1], o.x, 0, t - 0.06);
+      [-1, 1].forEach(s => box(p, archMats[0], 0.12, o.spring - o.sill, 0.1, o.x + s * (o.hw + 0.06), (o.spring + o.sill) / 2, t - 0.01));
+    }
+    // حافة التجويف الخارجي: عتبة سميكة بارزة وعقد حماية فوق الفتحة
+    const SPLAY = 0.22;
+    const outerOf = q => q.rect ? q : Object.assign({}, q, q.type === 'slit' ? { hw: q.hw + 0.2, sill: q.sill - 0.12, k: 0.25 } : { hw: q.hw + SPLAY, spring: q.spring });
+    function revealUnit(p, q, t, nd) {
+      const o = outerOf(q), slit = q.type === 'slit', c = o.hw * o.k, R = o.hw + c, w = slit ? 0.11 : 0.15, h = slit ? 0.13 : 0.2;
+      add(p, extrude(archPts(c, R + w, o.spring, 12).concat(archPts(c, R - 0.004, o.spring, 12).reverse()), 0.16, null, 0.012), archMats[2], o.x, 0, t - 0.08);
+      [-1, 1].forEach(s => box(p, archMats[1], w + 0.1, 0.13, 0.2, o.x + s * (o.hw + w / 2), o.spring - 0.05, t - 0.01)); // وسادتا العقد
+      box(p, archMats[2], o.hw * 2 + (slit ? 0.24 : 0.46), h, nd + (slit ? 0.1 : 0.18), o.x, o.sill - h / 2 + 0.012, t - nd / 2 + (slit ? 0.05 : 0.09));
+    }
+    // حنية غائرة برأس متدرّج يحاكي المقرنصات
+    function nicheUnit(p, o, t, nd) {
+      const c = o.hw * o.k, R = o.hw + c, st = o.hw * 0.17;
+      for (let i = 0; i < 4; i++) {
+        const a = archPts(c, R - i * st + (i ? 0 : 0.004), o.spring, 12), b = archPts(c, R - (i + 1) * st, o.spring, 12).reverse();
+        add(p, extrude(a.concat(b), nd * (0.8 - i * 0.19)), archMats[(i + 1) % 3], o.x, 0, t - nd - E);
+      }
+      const q = archPts(c, R + 0.13, o.spring, 14), w = archPts(c, R, o.spring, 14).reverse();
+      add(p, extrude(q.concat(w), 0.1), archMats[2], o.x, 0, t - 0.05);
+      box(p, archMats[0], o.hw * 2 + 0.3, 0.12, 0.16, o.x, o.sill - 0.06, t);
+      [-1, 1].forEach(s => box(p, archMats[0], 0.13, o.spring - o.sill, 0.1, o.x + s * (o.hw + 0.065), (o.spring + o.sill) / 2, t));
+    }
 
-    const sunFolder = gui.addFolder('حركة الشمس');
-    sunFolder.add(params, 'sunAzimuth', -180, 180, 1).name('السمت (درجة)').onChange(updateSun);
-    sunFolder.add(params, 'sunElevation', 5, 80, 1).name('الارتفاع (درجة)').onChange(updateSun);
+    // جدار عام: ops = فتحات بإحداثيات العالم (at)، والوجه الخارجي عند z=t
+    // ry: 0 جنوبي | PI شمالي | PI/2 شرقي | -PI/2 غربي
+    const ND = 0.38, BD = 0.55; // عمق التجاويف العادية، وعمق العقود الكبيرة
+    function wall(level, mat, len, h, t, cx, y, cz, ry, ops) {
+      const g = new THREE.Group(); g.position.set(cx, y + E, cz); g.rotation.y = ry; level.add(g);
+      const loc = at => ry === 0 ? at - cx : Math.abs(ry) > 3 ? cx - at : ry > 0 ? cz - at : at - cz;
+      const o = (ops || []).map(q => Object.assign({ sill: 0, k: 0.2 }, q, { x: loc(q.at) }));
+      const by = f => o.filter(f), doors = by(q => q.type === 'door'), niches = by(q => q.type === 'niche');
+      const holes = by(q => q.type === 'win' || q.type === 'slit'), hh = h - 2 * E;
+      const bays = by(q => q.type === 'bay');
+      if (bays.length) { // عقد كبير غائر يضم شبابيكه: الطبقة الخارجية مفرّغة حوله
+        const out = holes.filter(q => !q.deep).map(outerOf), b = bays[0];
+        add(g, wallGeo(len, hh, t - BD - E, doors, holes, []), mat);
+        if (b.full) [[-len / 2, b.x - b.hw], [b.x + b.hw, len / 2]].forEach(q => { const c = (q[0] + q[1]) / 2; add(g, wallGeo(q[1] - q[0], hh, BD, [], out.filter(w => w.x > q[0] && w.x < q[1]).map(w => Object.assign({}, w, { x: w.x - c })), []), mat, c, 0, t - BD); });
+        else add(g, wallGeo(len, hh, BD, doors.concat(bays), out, []), mat, 0, 0, t - BD);
+        holes.forEach(q => { if (!q.deep && !q.rect) revealUnit(g, q, t, ND); });
+      } else if (niches.length || holes.length) { // طبقتان: تجويف خارجي أوسع ثم الفتحة نفسها
+        add(g, wallGeo(len, hh, t - ND - E, doors, holes, []), mat);
+        add(g, wallGeo(len, hh, ND, doors, holes.filter(q => !q.deep).map(outerOf).concat(niches), []), mat, 0, 0, t - ND);
+        holes.forEach(q => { if (!q.deep && !q.rect) revealUnit(g, q, t, ND); });
+      } else add(g, wallGeo(len, hh, t, doors, holes, []), mat);
+      o.forEach(q => {
+        if (q.type === 'door') doorUnit(g, q, t, q.flip, q.main);
+        else if (q.type === 'bay') return;
+        else if (q.rect) rectWindow(g, q, q.deep ? t - (bays.length ? BD : ND) : t);
+        else if (q.type === 'win') windowUnit(g, q, t - ND);
+        else if (q.type === 'slit') slitUnit(g, q, t - ND);
+        else nicheUnit(g, q, t, ND);
+      });
+      return g;
+    }
+    const DOOR = (at, x) => Object.assign({ type: 'door', at, hw: 0.52, spring: 1.95 }, x);
+    const WIN = (at, x) => Object.assign({ type: 'win', at, hw: 0.36, sill: 1.0, spring: 2.1, k: 0.25 }, x);
+    const SLIT = (at, x) => Object.assign({ type: 'slit', at, hw: 0.085, sill: 1.55, spring: 2.5, k: 0.6 }, x);
+
+    // لوح أفقي مع فتحة اختيارية (الشكل بإحداثيات x,z)
+    function plate(level, mat, x0, x1, z0, z1, y, h, holes) {
+      const g = extrude([V2(x0, -z1), V2(x1, -z1), V2(x1, -z0), V2(x0, -z0)], h, (holes || []).map(o => o.map(p => V2(p.x, -p.y))));
+      g.rotateX(-Math.PI / 2); return add(level, g, mat, 0, y, 0);
+    }
+    const VK = 0.12;
+    function crossVault(level, x0, x1, z0, z1, y, h, nx = 1, nz = 1) {
+      const w = (x1 - x0) / nx, d = (z1 - z0) / nz, hw = w / 2 - E, hd = d / 2 - E;
+      // نقيس الارتفاع على البحر الأصغر حتى لا ينزل المنبت تحت مستوى الأبواب
+      const spring = Math.max(0.9, h - 0.25 - Math.min(rise(hw, VK), 3.1));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const g = crossVaultGeo(hw, hd, VK, 0, 1), a = g.attributes.position, top = h - E, f = (h - 0.25 - spring) / rise(hw, VK);
+        for (let q = 0; q < a.count; q++) { const v = a.getY(q); a.setY(q, v === 1 && isTop(a, q, hw, hd) ? top : spring + v * f); }
+        g.computeVertexNormals(); add(level, g, vaultMat, x0 + (i + 0.5) * w, y, z0 + (j + 0.5) * d);
+      }
+    }
+    // قمة الكتلة في crossVaultGeo موضوعة عند y=1 تماماً، وهي على الحواف الخارجية فقط
+    const isTop = (a, q, hw, hd) => Math.abs(Math.abs(a.getX(q)) - hw) < 1e-4 || Math.abs(Math.abs(a.getZ(q)) - hd) < 1e-4;
+
+    // قبو كروي (سجن الرجال: سقفه دائري بحسب المصدر)
+    function sailVault(level, x0, x1, z0, z1, y, h) {
+      const hw = (x1 - x0) / 2 - E, hd = (z1 - z0) / 2 - E, N = 20, D2 = hw * hw + hd * hd, base = 1.5, up = h - 0.25 - base;
+      const f = (x, z) => base + up * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (D2 * 1.002)));
+      const pos = [], uv = [], idx = [], top = h - E;
+      const quad = (rows, flip) => { const b = pos.length / 3; rows.flat().forEach(p => { pos.push(p[0], p[1], p[2]); uv.push(p[3], p[4]); });
+        const m = rows[0].length; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m - 1; j++) { const a = b + i * m + j, c = a + 1, d = a + m, e = d + 1; if (flip) idx.push(a, d, c, c, d, e); else idx.push(a, c, d, c, e, d); } };
+      const gx = i => -hw + 2 * hw * i / N, gz = j => -hd + 2 * hd * j / N, I = Array.from({ length: N + 1 }, (_, i) => i);
+      quad(I.map(i => I.map(j => [gx(i), f(gx(i), gz(j)), gz(j), gx(i), gz(j)])), true);
+      quad([[-hw, -hd], [hw, hd]].map((e, i) => [[e[0], top, -hd, 0, i], [e[0], top, hd, 1, i]]), false);
+      [-1, 1].forEach(s => {
+        quad([I.map(j => [s * hw, f(hw, gz(j)), gz(j), gz(j), 0]), I.map(j => [s * hw, top, gz(j), gz(j), 1])], s < 0);
+        quad([I.map(i => [gx(i), f(gx(i), hd), s * hd, gx(i), 0]), I.map(i => [gx(i), top, s * hd, gx(i), 1])], s > 0);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals(); add(level, g, vaultMat, (x0 + x1) / 2, y, (z0 + z1) / 2);
+    }
+
+    // ---------- عناصر مأخوذة من الصور الثلاث ----------
+    let noAblaq = false; // حجارة المبنى الشمالي بلون واحد كما في الصور
+    function polyPlate(level, mat, pts, y, h, holes) {
+      const g = extrude(pts.map(p => V2(p.x, -p.y)), h, (holes || []).map(o => o.map(p => V2(p.x, -p.y))));
+      g.rotateX(-Math.PI / 2); return add(level, g, mat, 0, y, 0);
+    }
+    // مجموعة على وجه جدار: x على امتداده و +z إلى الخارج
+    function face(level, x, y, z, ry) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; level.add(g); return g; }
+    function facePos(at, z, ry) { return Math.abs(ry) < 0.1 || Math.abs(ry) > 3 ? [at, z] : [at, z]; }
+    // شباك مستطيل غائر: إطار داكن وقضبان وعتب حجري فاتح
+    function rectWindow(p, o, t) {
+      const h = o.top - o.sill, w = o.hw * 2, z = t - 0.36, cy = (o.top + o.sill) / 2;
+      [-1, 1].forEach(s => { box(p, frameMat, 0.07, h, 0.09, o.x + s * (o.hw - 0.035), cy, z); box(p, frameMat, w - 0.14, 0.07, 0.09, o.x, cy + s * (h / 2 - 0.035), z); });
+      box(p, frameMat, 0.06, h - 0.1, 0.07, o.x, cy, z); box(p, frameMat, w - 0.1, 0.06, 0.07, o.x, o.sill + h * 0.66, z);
+      add(p, new THREE.PlaneGeometry(w - 0.1, h - 0.1), glassDark, o.x, cy, z - 0.02, false);
+      const n = Math.max(3, Math.round(w / 0.2));
+      for (let i = 0; i < n; i++) box(p, ironMat, 0.022, h, 0.022, o.x - o.hw + (i + 0.5) * w / n, cy, t - 0.16);
+      for (let y = o.sill + 0.3; y < o.top - 0.1; y += 0.32) box(p, ironMat, w, 0.022, 0.016, o.x, y, t - 0.16);
+      if (o.deep) t -= 0;
+      box(p, archMats[2], w + 0.5, 0.34, 0.3, o.x, o.top + 0.17, t - 0.12);
+      box(p, archMats[0], w + 0.34, 0.13, 0.36, o.x, o.sill - 0.065, t - 0.09);
+      if (o.relief) { // عقد تخفيف فوق العتب (0972)
+        const c = o.hw * 0.1, R = o.hw * 1.05 + c;
+        add(p, extrude(archPts(c, R + 0.13, o.top + 0.36, 10).map(q => V2(q.x, o.top + 0.36 + (q.y - o.top - 0.36) * 0.7)).concat(archPts(c, R, o.top + 0.36, 10).reverse().map(q => V2(q.x, o.top + 0.36 + (q.y - o.top - 0.36) * 0.7))), 0.08), archMats[1], o.x, 0, t - 0.05);
+      }
+    }
+    // دعامة برأس مائل وشريطين بارزين. lowG/lowU: جزؤها في الأرضي والعلوي
+    function buttress(lowG, lowU, at, w, z, ry, d, top, Y1, disc, start) {
+      const x = Math.abs(ry) > 1 && Math.abs(ry) < 2 ? at : at, prof = (y0, y1, slope) => slope ? [V2(-0.02, y0), V2(d, y0), V2(d, y1 - d * 0.75), V2(-0.02, y1)] : [V2(-0.02, y0), V2(d, y0), V2(d, y1), V2(-0.02, y1)];
+      const put = (lvl, pts, mat) => { const g = face(lvl, x, 0, z, ry), m = add(g, extrude(pts, w), mat, w / 2, 0, 0); m.rotation.y = -Math.PI / 2; return g; };
+      if (lowG) put(lowG, prof(0.004, Y1 - SLAB - E), kurkarMat);
+      const g = put(lowU, prof(start ? Y1 - 0.0 : Y1 - SLAB + E, top, true), stoneMat);
+      const cap = add(g, extrude([V2(-0.02, top + 0.06), V2(d + 0.06, top - d * 0.75 + 0.0), V2(d + 0.06, top - d * 0.75 - 0.1), V2(-0.02, top - 0.04)], w + 0.1), stoneMat, w / 2 + 0.05, 0, 0); cap.rotation.y = -Math.PI / 2;
+      if (start) return;
+      box(g, archMats[1], w + 0.08, 0.1, d + 0.05, 0, Y1 + 0.42, d / 2 + 0.01); box(g, archMats[1], w + 0.08, 0.1, d + 0.05, 0, Y1 + 2.95, d / 2 + 0.01);
+      if (disc) roundel(g, 0, Math.min(top - d * 0.75 - 0.45, Y1 + 3.45), d, 0.24);
+    }
+    const ledge = (level, x, y, z, ry, len) => box(face(level, x, y, z, ry), archMats[1], len, 0.09, 0.16, 0, 0, 0.05);
+    function corbels(level, x, y, z, ry, len) { // صف كوابيل صغيرة تحت خط السطح
+      const g = face(level, x, y, z, ry), n = Math.round(len / 0.2); box(g, archMats[1], len + 0.1, 0.08, 0.14, 0, 0.2, 0.05);
+      for (let i = 0; i < n; i++) box(g, archMats[i % 3], 0.1, 0.3, 0.12, (i - (n - 1) / 2) * len / n, 0.02, 0.05);
+    }
+    function roundel(level, x, y, z, r) { // صرّة دائرية
+      const g = new THREE.Group(); g.position.set(x, y, z); level.add(g);
+      add(g, extrude(circlePts(0, 0, r, 28), 0.07, [circlePts(0, 0, r * 0.68, 24)]), archMats[2]); add(g, extrude(circlePts(0, 0, r * 0.42, 18), 0.06), archMats[1]);
+    }
+    function fanPanel(level, x, y, z) { // حجارة إشعاعية فوق شباكي الغرب (0920)
+      const g = new THREE.Group(); g.position.set(x, y, z); level.add(g);
+      for (let i = 0; i < 7; i++) { const a = Math.PI * (0.16 + 0.68 * i / 6), b = add(g, boxGeo(0.4, 0.085, 0.05), i % 2 ? stoneMat : archMats[1], Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.005); b.rotation.z = a; }
+    }
+    function bayRing(level, x, z, ry, hw, b) { // حلقة رقيقة حول العقد الكبير
+      const g = face(level, x, info.Y1, z, ry), c = hw * b.k, R = hw + c;
+      add(g, extrude(archPts(c, R + 0.24, b.spring, 24).concat(archPts(c, R - 0.004, b.spring, 24).reverse()), 0.2), archMats[1], 0, 0, -0.16);
+    }
+    function smallDome(level, x, z, y, rd) { // القبة الصغيرة على رقبة مثمّنة، بحجر السطح نفسه
+      const DH = 1.1, Q = Math.PI / 2, RO = rd + 0.18, pr = [], po = [], oc = [];
+      for (let i = 0; i <= 12; i++) { const a = i / 12 * Q; pr.push(V2(Math.max(1e-4, rd * Math.cos(a)), DH + rd * 0.8 * Math.sin(a))); po.unshift(V2(Math.max(1e-4, RO * Math.cos(a)), DH + (rd * 0.8 + 0.18) * Math.sin(a))); }
+      const g = new THREE.LatheGeometry([V2(rd, 0)].concat(pr, po, [V2(RO, 0), V2(rd, 0)]).reverse(), 40), a = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < a.count; i++) uv.setXY(i, uv.getX(i) * 7.2, Math.atan2(a.getY(i) - DH, Math.hypot(a.getX(i), a.getZ(i))) * RO);
+      add(level, g, domeMat, x, y, z);
+      for (let i = 0; i < 8; i++) { const b = i * Q / 2 + Q / 4, q = (RO + 0.1) / Math.cos(Q / 4); oc.push(V2(x + q * Math.cos(b), z + q * Math.sin(b))); }
+      polyPlate(level, domeMat, oc, y + 0.002, DH + 0.02, [circlePts(x, z, rd + 0.06, 32)]);
+    }
+    // درج خارجي مستقيم: +z نزولاً. دروتان مصمتتان مائلتان بلا تدرّج (0920)
+    function straightStair(level, cx, z0, ry, run, top, w, wallMat, LD, xa, xb, door) {
+      const g = face(level, cx, 0, z0, ry), n = 24, y0 = 0.06, rs = (top - y0) / n, tr = run / n, FT = 0.32, up = 0.9;
+      const prof = [V2(LD, y0 + 0.01), V2(LD + run, y0 + 0.01)];
+      for (let i = 0; i < n; i++) { const zz = LD + run - i * tr, yy = y0 + (i + 1) * rs; if (i === n - 1) prof.push(V2(zz, top - 0.002), V2(LD, top - 0.002)); else prof.push(V2(zz, yy), V2(zz - tr, yy)); }
+      const side = (px, f) => { const q = new THREE.Group(); q.position.set(px, 0, 0); q.rotation.y = -Math.PI / 2; g.add(q); f(q); };
+      side(w / 2 - E, q => { add(q, extrude(prof, w - 2 * E), archMats[1]); for (let i = 0; i < n - 1; i++) box(q, archMats[i % 3], tr + 0.04, 0.05, w - 0.02, LD + run - (i + 0.5) * tr + 0.02, y0 + (i + 1) * rs - 0.018, w / 2); });
+      [[-w / 2, 0], [w / 2 + FT, 1]].forEach(([px, east]) => side(px, q => {
+        const f0 = 0.02, wrap = east ? xb > w / 2 + FT + 0.1 : xa < -w / 2 - FT - 0.1, a = wrap ? LD - 0.3 : f0;
+        const o = [V2(a, 0.07), V2(LD + run + 0.35, 0.07), V2(LD + run + 0.35, 0.95), V2(LD + 0.1, top + up + 0.12)]; if (!wrap) o.push(V2(a, top + up - 0.42)); else o.push(V2(a, top + up + 0.12));
+        add(q, extrude(o, FT), wallMat);
+        const cap = (p1, p2) => { const L = p1.distanceTo(p2), m = add(q, boxGeo(L + 0.06, 0.09, FT + 0.1), archMats[1], (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 + 0.03, FT / 2); m.rotation.z = Math.atan2(p2.y - p1.y, p2.x - p1.x); };
+        cap(o[2], o[3]); cap(o[4], o[3]);
+        if (door && east) { box(q, archMats[0], 0.95, 2.35, 0.08, LD + 0.2, 1.24, 0.0); box(q, woodMat, 0.72, 2.15, 0.1, LD + 0.2, 1.14, -0.01); } // فتحة تحت البسطة
+      }));
+      // البسطة المصمتة
+      box(g, wallMat, xb - xa, top - 0.2, LD - 0.02, (xa + xb) / 2, (top - 0.2) / 2 + 0.07, (LD - 0.02) / 2);
+      box(g, archMats[2], xb - xa + 0.04, 0.12, LD + 0.02, (xa + xb) / 2, top - 0.066, LD / 2);
+      const para = (x0, x1, z) => { if (x1 - x0 < 0.15) return; box(g, wallMat, x1 - x0, up, 0.3, (x0 + x1) / 2, top + up / 2 - 0.01, z); box(g, archMats[1], x1 - x0 + 0.08, 0.09, 0.4, (x0 + x1) / 2, top + up + 0.03, z); };
+      para(xa, -w / 2 - FT, LD - 0.15); para(w / 2 + FT, xb, LD - 0.15);
+      [[xa, -w / 2 - FT, 1], [xb, w / 2 + FT, -1]].forEach(([e, f, s]) => { if (Math.abs(e - f) > 0.15) { box(g, wallMat, 0.3, up, LD - 0.3, e + s * 0.15, top + up / 2 - 0.01, (LD - 0.3) / 2); box(g, archMats[1], 0.4, 0.09, LD - 0.2, e + s * 0.15, top + up + 0.03, (LD - 0.3) / 2); } });
+    }
+    const mainStair = (level, x, z, run, top, xEast) => straightStair(level, x, z, 0, run, top, 1.75, plasterMat, 1.5, -1.195, xEast - x, true);
+
+    // نخلة واشنطونيا بتنورة سعف يابس كما في الصورتين 0920 و0972
+    function palm(level, x, z, H) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); level.add(g);
+      add(g, new THREE.CylinderGeometry(0.26, 0.42, H, 14), barkMat, 0, H / 2, 0);
+      for (let k = 0; k < 9; k++) for (let i = 0; i < 26; i++) { // سعف يابس متدلٍّ
+        const a = (i + rnd()) / 26 * 6.283, y = H * (0.42 + 0.56 * k / 8), L = 1.0 + rnd() * 0.6, r = 0.3 + 0.32 * (k / 8) + rnd() * 0.1;
+        const b = add(g, new THREE.ConeGeometry(0.1, L, 4), i % 3 ? thatchMat : barkMat, Math.cos(a) * r, y - L / 2, Math.sin(a) * r); b.rotation.set(Math.PI + (rnd() - 0.5) * 0.3, a, 0); b.scale.z = 0.5;
+      }
+      for (let i = 0; i < 46; i++) { // أوراق مروحية
+        const a = i * 2.39996, e = 1.25 - 2.0 * (i / 46), L = 1.25 + rnd() * 0.4, d = V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+        const s = V3(-Math.sin(a), 0, Math.cos(a)), o = V3(0, H, 0), h = o.clone().addScaledVector(d, L), pos = [], N = 11;
+        const tri = (A, B, C) => pos.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z), sw = s.clone().multiplyScalar(0.03);
+        tri(o.clone().add(sw), o.clone().sub(sw), h);
+        for (let j = 0; j < N; j++) {
+          const f = (j / (N - 1) - 0.5) * 2.7, v = f0 => d.clone().multiplyScalar(Math.cos(f0)).addScaledVector(s, Math.sin(f0));
+          const tip = h.clone().addScaledVector(v(f), 1.05 - Math.abs(f) * 0.15); tip.y -= 0.28 + 0.25 * Math.abs(f);
+          tri(h, h.clone().addScaledVector(v(f - 0.11), 0.55), tip); tri(h, tip, h.clone().addScaledVector(v(f + 0.11), 0.55));
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.computeVertexNormals();
+        add(g, geo, palmMat);
+      }
+    }
+    // شجيرة أو شجرة داكنة الخضرة: كتل أوراق صغيرة متراكبة
+    function tree(level, x, z, h, r, trunk) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); level.add(g);
+      if (trunk) for (let i = 0; i < 3; i++) { const m = add(g, new THREE.CylinderGeometry(0.05, 0.1, h * 0.75, 7), barkMat, (i - 1) * 0.16, h * 0.36, (i % 2) * 0.14); m.rotation.z = (1 - i) * 0.22; }
+      const n = Math.round(16 + r * 9);
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.39996, q = Math.sqrt((i + 0.5) / n), y = h - r * 0.55 + (1 - q * q) * r * 0.75 - rnd() * r * 0.3, s = r * (0.24 + rnd() * 0.14);
+        const m = add(g, new THREE.IcosahedronGeometry(s, 1), i % 3 ? leafMat : leafDark, Math.cos(a) * q * r * 0.85, Math.max(s * 0.6, y), Math.sin(a) * q * r * 0.85); m.scale.y = 0.7; m.rotation.set(rnd() * 3, rnd() * 3, 0);
+      }
+    }
+
+    // درج داخلي ضيق داخل بئر بعرض 1م: يصعد من الشرق (xe) إلى الغرب (xw)
+    function innerStair(level, xe, xw, z0, w, y0, y1, solid) {
+      const n = 22, rs = (y1 - y0) / n, tr = (xe - xw) / n, pts = [];
+      for (let i = 0; i < n; i++) pts.push(V2(xe - i * tr, y0 + (i ? i * rs : E)), V2(xe - i * tr, y0 + (i + 1) * rs - (i === n - 1 ? E : 0)));
+      pts.push(V2(xw, y1 - E));
+      if (solid) pts.push(V2(xw, y0 + E)); else pts.push(V2(xw, y1 - 0.42), V2(xe - 0.42 * tr / rs, y0 + E));
+      add(level, extrude(pts, w - 2 * E), archMats[1], 0, 0, z0 + E);
+    }
+
+    // شريط أطباق نجمية بارزة
+    function starBand(level, len, x, y, z, ry) {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; level.add(g);
+      box(g, archMats[1], len, 0.56, 0.08, 0, 0, 0.02);
+      const n = Math.floor(len / 0.62), stars = [], dots = [];
+      for (let i = 0; i < n; i++) {
+        const cx = (i - (n - 1) / 2) * len / n, pts = [];
+        for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8 + Math.PI / 16, q = j % 2 ? 0.15 : 0.23; pts.push(V2(cx + q * Math.cos(a), q * Math.sin(a))); }
+        const sh = new THREE.Shape(pts); sh.holes.push(new THREE.Path(circlePts(cx, 0, 0.085, 12))); stars.push(sh);
+        dots.push(new THREE.Shape(circlePts(cx, 0, 0.05, 10)));
+      }
+      const ex = d => ({ depth: d, bevelEnabled: false });
+      add(g, new THREE.ExtrudeGeometry(stars, ex(0.045)), archMats[2], 0, 0, 0.06);
+      add(g, new THREE.ExtrudeGeometry(dots, ex(0.06)), darkStone, 0, 0, 0.05);
+    }
+
+    // بوابة بارزة: عقدان مدببان متراجعان، أعمدة ركنية، وإطار للوحة الأسدين فوق رأس العقد
+    const PORTAL = { w: 4.7, h: 5.1, d: 1.0 };
+    function portalUnit(g, z, k) {
+      const { w, h, d } = PORTAL, a = { x: 0, hw: 1.34, sill: 0, spring: 1.72, k }, b = { x: 0, hw: 1.1, sill: 0, spring: 1.72, k };
+      add(g, wallGeo(w, h, d * 0.5 - E, [b], [], []), kurkarMat, 0, 0, z + E);
+      add(g, wallGeo(w, h, d * 0.5, [a], [], []), kurkarMat, 0, 0, z + d * 0.5);
+      voussoirs(g, a, { n: params.voussoirs, ring: 0.34, z0: z + d - 0.3, z1: z + d + 0.07, keyExt: 0.08, keyProj: 0.05, bevel: 0.012 });
+      voussoirs(g, b, { n: params.voussoirs, ring: 0.22, z0: z + d * 0.5 - 0.28, z1: z + d * 0.5 + 0.03, keyExt: 0.01, keyProj: 0.01, bevel: 0.01 });
+      [-1, 1].forEach(s => {
+        add(g, new THREE.CylinderGeometry(0.1, 0.115, 1.3, 16), archMats[2], s * 1.24, 0.92, z + d * 0.5 + 0.12);
+        box(g, archMats[1], 0.27, 0.27, 0.27, s * 1.24, 0.14, z + d * 0.5 + 0.13); box(g, archMats[1], 0.28, 0.17, 0.28, s * 1.24, 1.64, z + d * 0.5 + 0.13);
+        box(g, archMats[0], 0.24, h - 0.02, 0.14, s * (w / 2 - 0.2), h / 2, z + d + 0.05); // إطار مستطيل
+        box(g, archMats[1], 0.42, 0.5, 0.26, s * (w / 2 - 0.2), 0.25, z + d + 0.1);
+        box(g, archMats[1], 1.1, 0.48, 0.5, s * (w / 2 + 0.6), 0.24, z + 0.27);              // مكسلة جلوس
+      });
+      box(g, archMats[0], w - 0.16, 0.2, 0.14, 0, h - 0.12, z + d + 0.05);
+      box(g, archMats[2], w + 0.24, 0.16, d + 0.2, 0, h + 0.08, z + d / 2 + 0.06);
+      box(g, archMats[1], 2.9, 0.1, 0.16, 0, 3.6, z + d + 0.05);
+    }
+
+    // لوحة الأسدين المتقابلين: نحت غائر مبسّط بكتل مفلطحة
+    function lionsPlaque(level, x, y, z, f = 1) {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(f); level.add(g);
+      box(g, archMats[1], 2.7, 1.12, 0.06, 0, 0, 0.03);
+      [-1, 1].forEach(s => { box(g, archMats[2], 2.86, 0.09, 0.15, 0, s * 0.56, 0.075); box(g, archMats[2], 0.09, 1.04, 0.15, s * 1.385, 0, 0.075); });
+      const blob = (p, cx, cy, rx, ry, rz) => { const m = add(p, new THREE.SphereGeometry(1, 16, 12), archMats[2], cx, cy, 0); m.scale.set(rx, ry, rz); return m; };
+      const limb = (p, ax, ay, bx, by, r0, r1) => { const L = Math.hypot(bx - ax, by - ay), m = add(p, new THREE.CylinderGeometry(r0, r1, L, 10), archMats[2], (ax + bx) / 2, (ay + by) / 2, 0); m.rotation.z = Math.atan2(by - ay, bx - ax) - Math.PI / 2; };
+      [-1, 1].forEach(s => { // الأسد مرسوم متجهاً إلى اليمين ثم يُعكس
+        const l = new THREE.Group(); l.position.set(-s * 0.7, -0.47, 0.07); l.scale.set(s * 0.82, 0.88, 1); g.add(l);
+        blob(l, 0, 0.5, 0.42, 0.17, 0.1); blob(l, -0.33, 0.47, 0.19, 0.21, 0.11);
+        blob(l, 0.32, 0.58, 0.23, 0.27, 0.12); blob(l, 0.5, 0.8, 0.15, 0.15, 0.13); blob(l, 0.63, 0.75, 0.08, 0.065, 0.11);
+        blob(l, 0.4, 0.93, 0.04, 0.055, 0.1); blob(l, 0.52, 0.95, 0.035, 0.05, 0.1);
+        for (let i = 0; i < 7; i++) { const a = 1.9 + i * 0.42; blob(l, 0.45 + 0.2 * Math.cos(a), 0.76 + 0.22 * Math.sin(a), 0.055, 0.055, 0.12); }
+        limb(l, -0.42, 0.04, -0.38, 0.42, 0.09, 0.05); limb(l, -0.12, 0.04, -0.26, 0.4, 0.08, 0.05);
+        limb(l, 0.24, 0.04, 0.26, 0.45, 0.08, 0.05); limb(l, 0.62, 0.36, 0.38, 0.5, 0.07, 0.045); limb(l, 0.66, 0.2, 0.62, 0.37, 0.045, 0.04);
+        [[-0.38, 0.04], [-0.08, 0.04], [0.28, 0.04], [0.7, 0.2]].forEach(q => blob(l, q[0], q[1], 0.075, 0.042, 0.08));
+        const tail = new THREE.CatmullRomCurve3([[-0.48, 0.52], [-0.64, 0.5], [-0.68, 0.74], [-0.5, 0.92], [-0.24, 0.86]].map(q => new THREE.Vector3(q[0], q[1], 0.02)));
+        add(l, new THREE.TubeGeometry(tail, 20, 0.032, 7), archMats[2]); blob(l, -0.2, 0.85, 0.075, 0.05, 0.07);
+        add(l, new THREE.SphereGeometry(0.018, 8, 6), ironMat, 0.55, 0.83, 0.115);
+      });
+    }
+
+    // سقف: كورنيش وبلاط وتصوينة
+    function roofUnit(level, W, D, zc, y, holes) {
+      const x = W / 2, a = zc - D / 2, b = zc + D / 2;
+      plate(level, archMats[1], -x - 0.14, x + 0.14, a - 0.14, b + 0.14, y, 0.2, holes);
+      plate(level, floorMat, -x + 0.3, x - 0.3, a + 0.3, b - 0.3, y + 0.2, 0.08, holes);
+      [-1, 1].forEach(s => {
+        box(level, stoneMat, W, 0.75, 0.35, 0, y + 0.575, zc + s * (D / 2 - 0.175));
+        box(level, stoneMat, 0.35, 0.75, D - 0.7, s * (x - 0.175), y + 0.575, zc);
+        box(level, archMats[2], W + 0.12, 0.09, 0.47, 0, y + 0.99, zc + s * (D / 2 - 0.175));
+        box(level, archMats[2], 0.47, 0.09, D - 0.82, s * (x - 0.175), y + 0.99, zc);
+      });
+    }
+
+    function label(ar, he, x, z, lvl, f = 1) {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const c = cv.getContext('2d');
+      c.fillStyle = 'rgba(255,253,247,0.9)'; c.fillRect(0, 0, 512, 192); c.strokeStyle = '#b59b72'; c.lineWidth = 6; c.strokeRect(3, 3, 506, 186);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+      c.fillStyle = '#2c3e50'; c.font = 'bold 62px Arial'; c.fillText(ar, 256, 66, 480); c.fillStyle = '#6b6254'; c.font = '50px Arial'; c.fillText(he, 256, 138, 480);
+      const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true, fog: false }));
+      sp.scale.set(3.3 * f, 1.24 * f, 1); sp.position.set(x, 14, z); sp.userData.level = lvl; sp.renderOrder = 9; labels.add(sp);
+    }
+
+    // ============================================================
+    // 7) المجمّع: مبنى شمالي + فناء + مبنى جنوبي
+    // ============================================================
+    const info = {};
+    function build() {
+      Object.values(levels).forEach(clearGroup); clearGroup(labels);
+      const { ground: G, vaults: V, upper: U, upperVaults: UV, roof: R, court: C } = levels;
+      const t = params.wallT, hG = params.hG, hU = params.hU, cd = params.courtD, k = params.archK;
+      const Y1 = P + hG + SLAB, YR = Y1 + hU;
+      Object.assign(info, { Y1, YR });
+      const PI = Math.PI, H2 = PI / 2;
+
+      // أرضيات وفاصل الطابقين لكل مبنى
+      const slabs = (W, D, zc, holes, hG, Y1) => {
+        plate(G, floorMat, -W / 2 - 0.25, W / 2 + 0.25, zc - D / 2 - 0.25, zc + D / 2 + 0.25, 0, P);
+        plate(U, archMats[1], -W / 2 - 0.09, W / 2 + 0.09, zc - D / 2 - 0.09, zc + D / 2 + 0.09, P + hG, SLAB, holes);
+        plate(U, tileMat, -W / 2 + t + 0.01, W / 2 - t - 0.01, zc - D / 2 + t + 0.01, zc + D / 2 - t - 0.01, Y1 - 0.02, 0.022, holes);
+      };
+
+      // ---------- المبنى الشمالي (الرئيسي): مسقط L كما في الصور ----------
+      {
+        noAblaq = true;
+        const zf = -cd / 2, zi1 = zf - t, hw = NORTH.W / 2, xi = hw - t, z = r => zi1 - r;     // r = البعد شمالاً عن الوجه الداخلي للواجهة
+        const iE = NORTH.DE - 2 * t, iW = NORTH.D - 2 * t, xW = NORTH.xW, xa = xW - t, xb = xa + TP;  // xa..xb الجدار الطولي
+        const xp = 2.3, xq = xp + TP, zN1 = z(iE), zN2 = z(iW);
+        const F = 3.6, sh0 = F + TP, sh1 = sh0 + 1.0, bk = sh1 + 0.4, zSt = z(sh0 + 0.5);              // الصف الأمامي ثم بئر الدرج ثم الخلفي
+        const PX = 2.7, TW = 2.8, PD = 0.7, YT = YR + 1.5, DR = 1.02, DZ = z(1.3), GX = 0.3;            // برج البوابة والقبة الصغيرة
+        const bayN = { at: 2.55, hw: 2.2 }, bayE = { at: z(bk + (iE - bk) / 2), hw: 2.0 };
+        const foot = (o, cut) => { // محيط المبنى مع إزاحة o، ومع تجويف العقدين الكبيرين عند cut
+          const zS = zf + o, zM = zN1 - t - o, zN = zN2 - t - o, R = hw + o, n = cut ? BD : 0;
+          const p = [[-R, zS], [R, zS]];
+          if (n) p.push([R, bayE.at + bayE.hw], [R - n, bayE.at + bayE.hw], [R - n, bayE.at - bayE.hw], [R, bayE.at - bayE.hw]);
+          p.push([R, zM]);
+          if (n) p.push([bayN.at + bayN.hw, zM], [bayN.at + bayN.hw, zM + n], [bayN.at - bayN.hw, zM + n], [bayN.at - bayN.hw, zM]);
+          return p.concat([[xW + o, zM], [xW + o, zN], [-R, zN]]).map(q => V2(q[0], q[1]));
+        };
+        const xs = xb + 0.4, xe = xi - 1.0, well = [V2(xe - 3.0, z(sh0) - 0.03), V2(xe, z(sh0) - 0.03), V2(xe, z(sh1) + 0.03), V2(xe - 3.0, z(sh1) + 0.03)];
+        polyPlate(G, floorMat, foot(0.25), 0, P);
+        polyPlate(U, stoneMat, foot(0, true), P + hG, SLAB, [well]);
+        plate(U, tileMat, -xi + 0.01, xa - 0.01, z(iW) + 0.01, zi1 - 0.01, Y1 - 0.02, 0.022);
+        plate(U, tileMat, xb + 0.01, xi - 0.01, z(iE) + 0.01, zi1 - 0.01, Y1 - 0.02, 0.022, [[V2(xe - 3.02, z(sh0) - 0.01), V2(xe + 0.02, z(sh0) - 0.01), V2(xe + 0.02, z(sh1) + 0.01), V2(xe - 3.02, z(sh1) + 0.01)]]); // فتحة البلاط أوسع قليلاً فلا تظهر حافته
+        const RW = (at, x) => Object.assign({ type: 'win', rect: true, at, hw: 0.42, sill: 0.8, top: 2.75 }, x), GW = (at, x) => RW(at, Object.assign({ sill: 1.35, top: 3.05 }, x));
+        const HD = { hw: 0.38 }, IN = 0.4, cW = (-xi + xa) / 2, zV = z(F / 2);
+
+        // --- الأرضي ---
+        wall(G, kurkarMat, NORTH.W, hG, t, 0, P, zi1, 0, [GW(-5.3, { relief: true }), GW(-3.9, { relief: true }), DOOR(GX, { hw: 0.5, k: 0.1, flip: true })]);
+        wall(G, kurkarMat, iW - 2 * E, hG, t, -xi, P, z(iW / 2), -H2, [DOOR(z(2.6), { flip: true, k: 0.1 }), GW(z(8.2)), GW(z(13))]);
+        wall(G, kurkarMat, iE - 2 * E, hG, t, xi, P, z(iE / 2), H2, [SLIT(z(F / 2)), Object.assign({ type: 'bay', full: true }, bayE), GW(bayE.at - 0.95, { deep: true }), GW(bayE.at + 0.95, { deep: true })]);
+        wall(G, kurkarMat, hw - xW, hG, t, (hw + xW) / 2, P, zN1, PI, [Object.assign({ type: 'bay', full: true }, bayN), GW(1.3, { deep: true }), GW(4.1, { deep: true })]);
+        wall(G, kurkarMat, iW - iE - 2 * E, hG, t, xa, P, z((iW + iE) / 2), H2, [GW(z(iE + t + 0.75), { hw: 0.36 }), GW(z(iE + t + 1.95), { hw: 0.36 })]);
+        wall(G, kurkarMat, hw + xW, hG, t, (xW - hw) / 2, P, zN2, PI, [DOOR(-3.0, { hw: 0.78, spring: 2.35, k: 0.12, flip: true }), DOOR(-5.3, { hw: 0.72, spring: 2.25, k: 0.12, flip: true })]);
+        wall(G, kurkarMat, iE - 2 * E, hG, TP, xa, P, z(iE / 2), H2, [DOOR(zV), DOOR(zSt, HD), DOOR(z(8.2))]);
+        wall(G, kurkarMat, 5.0 - 2 * E, hG, TP, cW, P, z(6.4), 0, [DOOR(cW)]);
+        wall(G, kurkarMat, 5.0 - 2 * E, hG, TP, cW, P, z(10.8), 0, [DOOR(cW)]);
+        wall(G, kurkarMat, xi - xb - 2 * E, hG, TP, (xb + xi) / 2, P, z(sh0), 0, []);
+        wall(G, kurkarMat, xi - xb - 2 * E, hG, IN, (xb + xi) / 2, P, z(bk), 0, []);
+        wall(G, kurkarMat, F - 2 * E, hG, TP, xp, P, zV, H2, [DOOR(zV)]);
+        wall(G, kurkarMat, iE - bk - 2 * E, hG, TP, xp, P, z((iE + bk) / 2), H2, [DOOR(z((iE + bk) / 2))]);
+        crossVault(V, -xi, xa, z(5.6), zi1, P, hG); crossVault(V, -xi, xa, z(10), z(6.4), P, hG); crossVault(V, -xi, xa, z(iW), z(10.8), P, hG);
+        crossVault(V, xb, xp, z(F), zi1, P, hG); sailVault(V, xq, xi, z(F), zi1, P, hG);
+        crossVault(V, xb, xp, z(iE), z(bk), P, hG); crossVault(V, xq, xi, z(iE), z(bk), P, hG);
+        innerStair(G, xs, xe, z(sh1), 1.0, P, Y1, true);
+        plate(G, tileMat, xb + 0.01, xp - 0.01, z(F) + 0.01, zi1 - 0.01, P, 0.02);
+
+        // --- العلوي ---
+        const zR = z((iE + bk) / 2), LX = 4.95;
+        wall(U, stoneMat, NORTH.W, hU, t, 0, Y1, zi1, 0, [RW(-5.3), RW(-3.9), RW(-0.22, { hw: 0.38 }), RW(0.76, { hw: 0.38 }), DOOR(PX, { hw: 0.6, spring: 1.95, k: 0.15, flip: true }), RW(LX, { hw: 0.3, sill: 1.2, top: 2.1 }), RW(6.05)]);
+        wall(U, stoneMat, iW - 2 * E, hU, t, -xi, Y1, z(iW / 2), -H2, [RW(z(1.9)), RW(z(3.1)), RW(z(6.9)), RW(z(8.1)), RW(z(13))]);
+        const arcB = { type: 'bay', spring: Math.min(3.15, hU - 2.75), k: 0.06 };
+        wall(U, stoneMat, iE - 2 * E, hU, t, xi, Y1, z(iE / 2), H2, [RW(zV), Object.assign({}, arcB, bayE), RW(bayE.at - 0.95, { deep: true }), RW(bayE.at + 0.95, { deep: true })]);
+        wall(U, stoneMat, hw - xW, hU, t, (hw + xW) / 2, Y1, zN1, PI, [Object.assign({}, arcB, bayN), RW(1.3, { deep: true, hw: 0.5 }), RW(4.1, { deep: true, hw: 0.5 })]);
+        wall(U, stoneMat, iW - iE - 2 * E, hU, t, xa, Y1, z((iW + iE) / 2), H2, [RW(z(iE + t + 0.75), { hw: 0.36 }), RW(z(iE + t + 1.95), { hw: 0.36 })]);
+        wall(U, stoneMat, hw + xW, hU, t, (xW - hw) / 2, Y1, zN2, PI, [RW(-2.9), RW(-4.5)]);
+        wall(U, stoneMat, iE - 2 * E, hU, TP, xa, Y1, z(iE / 2), H2, [DOOR(zV), DOOR(zSt, HD), DOOR(z(8.0))]);
+        wall(U, stoneMat, 5.0 - 2 * E, hU, TP, cW, Y1, z(10.8), 0, [DOOR(cW)]);
+        wall(U, stoneMat, xi - xb - 2 * E, hU, TP, (xb + xi) / 2, Y1, z(sh0), 0, [DOOR(xi - 0.5, HD)]);
+        wall(U, stoneMat, xi - xb - 2 * E, hU, IN, (xb + xi) / 2, Y1, z(bk), 0, [DOOR(xi - 0.5, Object.assign({ open: true }, HD))]);
+        const c0 = PX - 1.2, c1 = PX + 1.2;
+        wall(U, stoneMat, F - 2 * E, hU, IN, c0 - IN, Y1, zV, H2, [DOOR(zV, { hw: 0.45 })]); wall(U, stoneMat, F - 2 * E, hU, IN, c1, Y1, zV, H2, [DOOR(zV, { hw: 0.45 })]);
+        crossVault(UV, -xi, xa, z(10), zi1, Y1, hU, 1, 2); crossVault(UV, -xi, xa, z(iW), z(10.8), Y1, hU);
+        crossVault(UV, xb, c0 - IN, z(F), zi1, Y1, hU); crossVault(UV, c1 + IN, xi, z(F), zi1, Y1, hU); crossVault(UV, xb, xi, z(iE), z(bk), Y1, hU);
+        innerStair(U, xs, xe, z(sh1), 1.0, Y1 + 0.002, YR + 0.28, false);
+        // حجرة القبة خلف البوابة مباشرة: صفوف متدرجة ثم رقبة داخل البرج ثم القبة الصغيرة
+        for (let i = 0; i < 7; i++) {
+          const f = (i + 1) / 7, n = 14 * (1 - f) + 2, q = v => Math.sign(v) * Math.pow(Math.abs(v), 2 / n), o = [];
+          for (let j = 0; j < 48; j++) { const a = j / 48 * 2 * PI; o.push(V2(PX + q(Math.cos(a)) * (DR * f + 1.15 * (1 - f)), DZ + q(Math.sin(a)) * (DR * f + 1.25 * (1 - f)))); }
+          plate(UV, i % 2 ? archMats[2] : vaultMat, c0 + E, c1 - E, z(2.6), zi1 - E, YR - (7 - i) * 0.26, 0.258, [o]);
+        }
+        plate(UV, vaultMat, c0 + E, c1 - E, z(F) + E, z(2.6) - E, YR - 1.82, 1.81);
+
+        // --- السقف: خط مستوٍ بسيط بغطاء رفيع كما في الصور ---
+        const hole = circlePts(PX, DZ, DR, 40);
+        polyPlate(R, floorMat, foot(-0.02), YR, 0.28, [hole, well]);
+        polyPlate(R, stoneMat, foot(0), YR + 0.28, 0.5, [foot(-0.45)]);
+        polyPlate(R, archMats[1], foot(0.05), YR + 0.78, 0.09, [foot(-0.5)]);
+        plate(R, stoneMat, PX - TW / 2, PX + TW / 2, z(2.75), zf + PD, YR + 0.005, YT - YR, [hole]);
+        plate(R, archMats[1], PX - TW / 2 - 0.05, PX + TW / 2 + 0.05, z(2.8), zf + PD + 0.05, YT, 0.09, [hole]);
+        smallDome(R, PX, DZ, YT + 0.09, DR);
+        box(R, stoneMat, 3.0, 0.8, 0.2, xe - 1.5, YR + 0.68, z(sh1) - 0.1); box(R, stoneMat, 0.2, 0.8, 1.2, xe - 3.1, YR + 0.68, z(sh1 - 0.5));
+
+        // --- تفاصيل الواجهة الجنوبية (الصورتان 0920 و0972) ---
+        const yS = Y1 + 0.42, top = YR - 0.35;
+        buttress(G, U, -hw + 0.65, 1.3, zf, 0, 0.85, YR - 1.5, Y1, true); buttress(G, U, -1.85, 1.1, zf, 0, 0.65, YR - 1.3, Y1, true);
+        [[-4.6, 2.2], [0.27, 1.8]].forEach(q => { ledge(U, q[0], yS, zf, 0, q[1] + 0.5); ledge(U, q[0], Y1 + 3.35, zf, 0, q[1] + 0.3); corbels(U, q[0], top - 0.35, zf, 0, q[1]); });
+        [-5.3, -3.9].forEach(x => fanPanel(U, x, Y1 + 3.5, zf));
+        // برج البوابة: كتلة بارزة بعقد مدبب عميق، يعلوها العتب ولوح مربع وصدور مقرنصة
+        box(G, kurkarMat, TW, Y1 - P - E, PD, PX, (Y1 + P) / 2, zf + PD / 2);
+        const TG = new THREE.Group(); TG.position.set(PX, Y1 + E, zf); U.add(TG);
+        const pa = { x: 0, hw: 0.92, sill: 0, spring: 2.15, k: 0.25 };
+        add(TG, wallGeo(TW, hU - 2 * E, PD, [pa], [], []), stoneMat);
+        voussoirs(TG, pa, { n: 8, ring: 0.26, z0: PD - 0.3, z1: PD + 0.05, keyExt: 0.02, keyProj: 0.01, bevel: 0.008 });
+        [-1, 1].forEach(s => box(TG, stoneMat, 0.4, hU + 1.45, 0.14, s * (TW / 2 - 0.2), (hU + 1.45) / 2, PD + 0.07));
+        box(TG, archMats[2], 1.9, 0.3, 0.1, 0, 3.75, PD + 0.03); box(TG, archMats[0], 1.9, 0.22, 0.08, 0, 4.12, PD + 0.02);
+        box(TG, archMats[1], 0.62, 0.62, 0.08, 0, 4.72, PD + 0.02); box(TG, vaultMat, 0.42, 0.42, 0.1, 0, 4.72, PD + 0.025);
+        [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) box(TG, archMats[(i + j) % 3], 0.17, 0.15, 0.24 - i * 0.07, s * (0.5 + (j - (2 - i) / 2) * 0.19), hU + 0.5 - i * 0.16, PD + 0.11 - i * 0.035); });
+        roundel(TG, 0.95, hU + 1.12, PD, 0.16);
+        // العقد الثاني بجوار البوابة: رواق صغير من عقدين فوق البسطة (0972)
+        const LG = new THREE.Group(); LG.position.set(PX + TW / 2 + 0.86, 0, zf); U.add(LG);
+        const la = { x: 0, hw: 0.62, sill: 0, spring: 2.1, k: 0.22 }, lh = 3.75;
+        const lw = add(LG, wallGeo(1.7, lh, PD - 0.04, [la], [], []), stoneMat); lw.position.y = Y1 + E;
+        const lv = new THREE.Group(); lv.position.y = Y1 + E; LG.add(lv);
+        voussoirs(lv, la, { n: 6, ring: 0.2, z0: PD - 0.3, z1: PD, keyExt: 0.01, keyProj: 0.01, bevel: 0.008 });
+        box(LG, archMats[2], 1.85, 0.12, PD + 0.12, 0, Y1 + lh + 0.06, PD / 2 + 0.03);
+        box(G, kurkarMat, 1.7, Y1 - P - E, PD - 0.04, PX + TW / 2 + 0.86, (Y1 + P) / 2, zf + (PD - 0.04) / 2);
+        // الجزء الشرقي مكسو بقصارة متآكلة، وفوق شباكه صرّة دائرية (0920)
+        const ex0 = PX + TW / 2 + 1.72;
+        add(U, wallGeo(hw - ex0, hU - 0.1, 0.045, [], [{ x: 6.05 - (hw + ex0) / 2, rect: true, hw: 0.56, sill: 0.66, top: 3.1 }], []), plasterMat, (hw + ex0) / 2, Y1 + 0.02, zf);
+        box(G, plasterMat, hw - ex0, hG, 0.045, (hw + ex0) / 2, P + hG / 2, zf + 0.022); roundel(U, 6.2, Y1 + 4.35, zf + 0.04, 0.3);
+        plate(U, plasterMat, PX + TW / 2 + 0.02, ex0, zf, zf + 0.04, Y1 + lh + 0.15, hU - lh - 0.2);
+
+        // --- الجناح الشمالي الغربي وبقية الواجهات (0923) ---
+        const zW = zN2 - t, zM = zN1 - t;
+        [[xW - 0.25, 0.5], [-hw + 1.15, 0.5]].forEach(q => buttress(null, U, q[0], q[1], zW, PI, 0.42, YR - 0.55, Y1, false, 1.9));
+        ledge(U, -3.7, Y1 + 3.2, zW, PI, 3.0); corbels(U, -2.9, YR - 0.75, zW, PI, 1.0); corbels(U, -4.5, YR - 0.75, zW, PI, 1.0);
+        [[xW, -3.0 + 1.12], [-3.0 - 1.12, -5.3 + 1.06], [-5.3 - 1.06, -hw]].forEach(q => box(G, plasterMat, q[0] - q[1], 2.1, 0.03, (q[0] + q[1]) / 2, P + 1.05, zW - 0.015));
+        [[zM, 0]].forEach(q => { ledge(U, bayN.at, Y1 + 3.0, q[0] + BD, PI, bayN.hw * 2 - 0.05); ledge(U, bayN.at, Y1 + 0.62, q[0] + BD, PI, bayN.hw * 2 - 0.05); });
+        ledge(U, 5.9, YR - 1.6, zM, PI, 1.9); ledge(U, 5.9, Y1 + 0.4, zM, PI, 1.9);
+        bayRing(U, bayN.at, zM, PI, bayN.hw, arcB); bayRing(U, hw, bayE.at, H2, bayE.hw, arcB);
+        starBand(U, 6.2, -hw, Y1 + 3.75, z(5), -H2);
+        [0.6, 5.2, 10.4].forEach((r, i) => i && buttress(G, U, -hw, 1.1, z(r), -H2, 0.6, YR - 1.4, Y1, false));
+
+        Object.assign(info, { zf, zi1, xi, xa, xb, xs, xe, zSt, zV, GX, PX, DZ, YT, c1, zN: zW });
+        mainStair(C, PX, zf + PD, 10.1, Y1, PX + TW / 2 + 1.72);
+        if (params.lionsAt === 'north') lionsPlaque(G, GX, P + 3.35, zf + 0.02, 0.66);
+
+        label('قاعة القدس', 'אולם ירושלים', cW, z(2.8), 'ground'); label('قاعة يافا', 'אולם יפו', cW, z(8.2), 'ground'); label('قاعة حيفا', 'אולם חיפה', 0.8, zR, 'ground', 0.85);
+        label('المدخل', 'מבואה', 0.8, zV, 'ground', 0.8); label('سجن الرجال', 'כלא גברים', 4.8, zV, 'ground', 0.9); label('سجن النساء', 'כלא נשים', 4.8, zR, 'ground', 0.9);
+        label('المدخل الشمالي', 'כניסה צפונית', cW, z(13), 'ground'); label('درج داخلي', 'מדרגות פנים', 1.6, zSt, 'ground', 0.62);
+        label('قاعة عكا', 'אולם עכו', cW, z(5), 'upper'); label('قاعة الرملة', 'אולם רמלה', 2.9, zR, 'upper'); label('الجناح الشمالي', 'האגף הצפוני', cW, z(13), 'upper');
+        label('حجرة القبة', 'חדר הכיפה', PX, zV, 'upper', 0.7); label('درج السطح', 'מדרגות לגג', 1.6, zSt, 'upper', 0.62);
+        noAblaq = false;
+      }
+
+      // ---------- المبنى الجنوبي (الملحق وبوابة الدخول) ----------
+      {
+        const hG = Math.max(4.35, params.hG * 0.82), hU = Math.max(3.9, params.hU * 0.72), Y1 = P + hG + SLAB, YR = Y1 + hU; // أخفض من المبنى الرئيسي
+        const { W, D } = SOUTH, zn = cd / 2, zs = zn + D, zc = zn + D / 2, L = D - 2 * t;
+        const xi = W / 2 - t, pw = 3.2, xa = -pw / 2 - TP, xb = pw / 2, cS = (xi + pw / 2 + TP) / 2;
+        slabs(W, D, zc, null, hG, Y1);
+        plate(G, tileMat, -pw / 2 + 0.01, pw / 2 - 0.01, zn + t + 0.01, zs - t - 0.01, P, 0.02);
+        const S = wall(G, kurkarMat, W, hG, t, 0, P, zs - t, 0, [
+          DOOR(0, { hw: 0.85, spring: 1.6, k, flip: true, main: true }),
+          { type: 'niche', at: -cS, hw: 0.95, sill: 0.45, spring: 2.45, k }, { type: 'niche', at: cS, hw: 0.95, sill: 0.45, spring: 2.45, k },
+          SLIT(-cS, { deep: true, sill: 1.1, spring: 2.05 }), SLIT(cS, { deep: true, sill: 1.1, spring: 2.05 })]);
+        portalUnit(S, t, Math.min(k, 0.27));
+        if (params.lionsAt === 'south') lionsPlaque(S, 0, 4.24, t + PORTAL.d + 0.01, 0.96);
+        wall(G, kurkarMat, W, hG, t, 0, P, zn + t, PI, [DOOR(0, { hw: 1.25, spring: 1.9, k, flip: true, main: true, open: true }), WIN(-cS)]);
+        [-1, 1].forEach(s => wall(G, kurkarMat, L - 2 * E, hG, t, s * xi, P, zc, s * H2, [SLIT(zc - 1), SLIT(zc + 1)]));
+        wall(G, kurkarMat, L - 2 * E, hG, TP, xa, P, zc, H2, [DOOR(zc)]);
+        wall(G, kurkarMat, L - 2 * E, hG, TP, xb, P, zc, H2, [DOOR(zc)]);
+        crossVault(V, -pw / 2, pw / 2, zn + t, zs - t, P, hG);
+        crossVault(V, -xi, xa, zn + t, zs - t, P, hG); crossVault(V, xb + TP, xi, zn + t, zs - t, P, hG);
+
+        const nq = x => ({ type: 'niche', at: x, hw: 0.72, sill: 0.75, spring: 2.1, k });
+        wall(U, stoneMat, W, hU, t, 0, Y1, zs - t, 0, [nq(-2.05), nq(0), nq(2.05), WIN(0, { deep: true, hw: 0.34, sill: 0.95, spring: 1.75 }), WIN(-cS - 0.35), WIN(cS + 0.35)]);
+        wall(U, stoneMat, W, hU, t, 0, Y1, zn + t, PI, [DOOR(cS, { flip: true }), WIN(0), WIN(-cS)]);
+        [-1, 1].forEach(s => wall(U, stoneMat, L - 2 * E, hU, t, s * xi, Y1, zc, s * H2, [WIN(zc, { k: 0 })]));
+        wall(U, stoneMat, L - 2 * E, hU, TP, xa, Y1, zc, H2, [DOOR(zc)]);
+        wall(U, stoneMat, L - 2 * E, hU, TP, xb, Y1, zc, H2, [DOOR(zc)]);
+        crossVault(UV, -pw / 2, pw / 2, zn + t, zs - t, Y1, hU);
+        crossVault(UV, -xi, xa, zn + t, zs - t, Y1, hU); crossVault(UV, xb + TP, xi, zn + t, zs - t, Y1, hU);
+        roofUnit(R, W, D, zc, YR);
+        Object.assign(info, { zn, zs });
+        straightStair(C, 6.35, zn, Math.PI, 7.8, Y1, 1.4, kurkarMat, 1.4, -1.05, 6.35 - cS + 0.85, false); // دروة حجرية مائلة كما في مقدمة 0920
+
+        // مدخل خارجي: درجة وممر مبلّط
+        plate(G, floorMat, -PORTAL.w / 2 - 0.15, PORTAL.w / 2 + 0.15, zs + 0.25, zs + PORTAL.d + 0.35, 0, P);
+        plate(C, archMats[0], -2.0, 2.0, zs + PORTAL.d + 0.35, zs + PORTAL.d + 0.8, 0, 0.12);
+        plate(C, floorMat, -2.4, 2.4, zs + PORTAL.d + 0.8, zs + 7, 0, 0.05);
+        label('ممر المدخل', 'מעבר הכניסה', 0, zc, 'ground'); label('مخزن', 'מחסן', -cS, zc, 'ground'); label('إسطبل', 'אורווה', cS, zc, 'ground');
+        label('سكن الجند', 'מגורי חיילים', -cS, zc, 'upper'); label('مراقبة', 'תצפית', cS, zc, 'upper'); label('غرفة علوية', 'חדר עליון', 0, zc, 'upper', 0.9);
+      }
+
+      buildCourt(cd);
+      label('الفناء', 'חצר', 0, 0, 'both');
+      Object.values(levels).forEach(mergeLevel);
+      allMats.forEach(m => m.wireframe = params.wireframe);
+      updateVisibility(); applyClipping(); updateDims(); buildTourStops();
+    }
+
+    // الفناء: تبليط وأحواض خضراء وسور منخفض وبئر ونخلة وأشجار
+    function buildCourt(cd) {
+      const C = levels.court, hw = 9, z0 = -cd / 2, z1 = cd / 2, wt = 0.5, wh = 1.7; seed = 41;
+      plate(C, floorMat, -hw - 0.05, hw + 0.05, z0 + 0.26, z1 - 0.26, 0, 0.06);
+      [-1, 1].forEach(s => {
+        box(C, kurkarMat, wt, wh, cd - 2 * E, s * (hw - wt / 2), wh / 2 + 0.07, 0); box(C, archMats[1], wt + 0.1, 0.1, cd, s * (hw - wt / 2), wh + 0.12, 0);
+        [[SOUTH.W / 2, z1 + wt / 2], [NORTH.W / 2, z0 - wt / 2]].forEach(([e, zz]) => { const rw = hw - e; box(C, kurkarMat, rw - E, wh, wt, s * (e + rw / 2 + E), wh / 2 + E, zz); box(C, archMats[1], rw + 0.06, 0.1, wt + 0.1, s * (e + rw / 2 + 0.03), wh + 0.06, zz); });
+      });
+      const bx = -4.6, bz = z1 - 3.6;
+      add(C, new THREE.CylinderGeometry(0.95, 1.0, 0.12, 8), archMats[1], bx, 0.12, bz);
+      add(C, new THREE.LatheGeometry([[0.36, 0], [0.6, 0], [0.55, 0.62], [0.64, 0.66], [0.64, 0.78], [0.36, 0.78], [0.36, 0]].map(p => V2(p[0], p[1])), 28), archMats[2], bx, 0.18, bz);
+      add(C, new THREE.CylinderGeometry(0.42, 0.42, 0.05, 24), woodMat, bx, 0.98, bz);
+      // حوض مزروع أمام الواجهة: سياج أخضر، نخلة قرب الدرج، وشجيرات داكنة
+      const gz = z0 + 3.4;
+      plate(C, soilMat, -8.3, -1.2, z0 + 1.0, z0 + 7.6, 0.05, 0.06);
+      [[-4.75, z0 + 7.65, 7.2, 0.18], [-1.15, gz + 0.9, 0.18, 6.7]].forEach(q => box(C, archMats[0], q[2], 0.26, q[3], q[0], 0.13, q[1]));
+      for (let i = 0; i < 8; i++) tree(C, -8.0 + i * 0.62, z0 + 7.0, 0.7, 0.48, false);
+      tree(C, -4.9, z0 + 2.6, 2.5, 1.3, true); tree(C, -7.7, z0 + 1.9, 2.4, 1.1, true);
+      palm(C, -1.8, z0 + 6.7, params.hG + params.hU + 0.6);
+      tree(C, 7.4, z0 + 3.2, 2.6, 1.15, true); tree(C, 7.6, z0 + 6.0, 1.0, 0.7, false);
+      // أشجار كبيرة خارج السور شمالاً وغرباً كما في 0923
+      const zn = info.zN || z0 - 18;
+      tree(C, -13.5, zn + 1, 7.5, 3.4, true); tree(C, -14.5, zn + 7, 6.5, 3.0, true); tree(C, 13, z0 - 3, 5.0, 2.3, true);
+    }
+
+    function updateVisibility() {
+      const plan = currentView === 'plan', up = params.showUpper && !tourHidesUpper();
+      levels.upper.visible = up;
+      levels.upperVaults.visible = up && params.showVault && params.showRoof; // إخفاء السقف يكشف القاعات العلوية
+      levels.roof.visible = up && params.showRoof;
+      levels.vaults.visible = params.showVault;
+      levels.court.visible = params.showCourt;
+      labels.visible = plan && params.showLabels;
+      labels.children.forEach(l => { l.visible = l.userData.level === 'both' || l.userData.level === params.planLevel; });
+      if (tour.on) showTourCard();
+    }
+
+    function updateDims() {
+      document.getElementById('dims').innerHTML =
+        '<b>معطيات النموذج | נתוני המודל:</b><br>' +
+        '• المبنى الشمالي: واجهة ' + NORTH.W + 'م، على شكل L، نحو ' + roundVal(NORTH.W * NORTH.DE + (NORTH.W / 2 + NORTH.xW) * (NORTH.D - NORTH.DE)) + 'م²<br>' +
+        '• المبنى الجنوبي: ' + SOUTH.W + ' × ' + SOUTH.D + 'م = ' + roundVal(SOUTH.W * SOUTH.D) + 'م²<br>' +
+        '• الأرضي: ' + roundVal(params.hG) + 'م | العلوي: ' + roundVal(params.hU) + 'م (تقدير من الصور)<br>' +
+        '• عمق الفناء: ' + roundVal(params.courtD) + 'م (تقديري) | سماكة الجدار: ' + roundVal(params.wallT) + 'م';
+    }
+
+    // ============================================================
+    // 8) المقطع والمسقط وطرق العرض
+    // ============================================================
+    const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    const planPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    const fog = scene.fog;
+    let sectionActive = false, photoSun = null;
+
+    function updateClip() {
+      const x = params.clipAxis === 'x';
+      clipPlane.normal.set(x ? -1 : 0, 0, x ? 0 : -1);
+      clipPlane.constant = params.clipOffset;
+    }
+    function applyClipping() {
+      const plan = currentView === 'plan', planes = [];
+      if (sectionActive) planes.push(clipPlane);
+      if (plan) { planes.push(planPlane); planPlane.constant = (params.planLevel === 'upper' ? info.Y1 : P) + PLAN_CUT; }
+      allMats.forEach(m => { m.clippingPlanes = planes; m.clipShadows = true; });
+      leafMat.clippingPlanes = sectionActive ? [clipPlane] : [];
+      document.getElementById('secBtn').classList.toggle('active', sectionActive);
+      ['3d', 'plan', 'front'].forEach(v => document.getElementById('btn' + v).classList.toggle('active', v === currentView));
+      updateVisibility();
+    }
+    function fitOrtho() {
+      const a = aspect();
+      ortho.left = -orthoHalf * a; ortho.right = orthoHalf * a; ortho.top = orthoHalf; ortho.bottom = -orthoHalf;
+      ortho.updateProjectionMatrix();
+    }
+    function setView(v) {
+      endTour(); // أزرار العرض تنهي الجولة
+      if (photoSun) { const q = photoSun; photoSun = null; setSun(q[0], q[1]); } // إعادة الشمس كما ضبطها المستخدم
+      currentView = v;
+      // العرض المتاح بين اللوحتين حتى لا يختفي الرسم خلفهما
+      const free = window.innerWidth > 1000 ? 1 - 660 / window.innerWidth : 1, a = aspect() * free;
+      const zN = -params.courtD / 2 - NORTH.D, zS = params.courtD / 2 + SOUTH.D, len = zS - zN, mid = (zN + zS) / 2;
+      if (v === '3d') {
+        const s = Math.max(1, 1.15 / aspect()) * len / 42.6;
+        camera = persp; persp.fov = 42; persp.updateProjectionMatrix();
+        fog.near = 80 * s; fog.far = 170 * s; // يتبع الضباب بُعد الكاميرا على الشاشات الطولية
+        persp.position.set(-21 * s, 23 * s, 34 * s); controls.target.set(0.5, 2, mid + 1);
+      } else {
+        camera = ortho; ortho.zoom = 1;
+        if (v === 'plan') {
+          orthoHalf = Math.max(len / 2 + 1.8, 10 / a);
+          ortho.position.set(0, 70, mid + 0.01); controls.target.set(0, 0, mid);
+        } else {
+          // المقطع الطولي يُرى من الشرق، وما عداه من الجنوب
+          const side = sectionActive && params.clipAxis === 'x', yc = info.YR / 2;
+          orthoHalf = Math.max(info.YR / 2 + 2.5, ((side ? len : 18) / 2 + 1) / a);
+          ortho.position.set(side ? 95 : 0, yc, side ? mid : 95); controls.target.set(0, yc, side ? mid : 0);
+        }
+        fitOrtho();
+      }
+      scene.fog = camera === persp ? fog : null; // لا ضباب في الرسوم المتعامدة
+      controls.object = camera;
+      applyClipping(); controls.update();
+    }
+    function toggleSection() {
+      sectionActive = !sectionActive;
+      if (currentView === '3d') applyClipping(); else setView('front');
+    }
+
+    // ============================================================
+    // 8ب) الجولة الداخلية: تسير الكاميرا عبر الأبواب والدرج فقط، والتحريك اليدوي يوقفها فوراً
+    // ============================================================
+    let tourStops = [];   // المحطات: position, target, نصوص عربية/عبرية
+    let tourRoutes = [];  // tourRoutes[i] = نقاط المرور بين المحطة i والمحطة i+1
+    const tourParams = { play: false, speed: 1, autoVis: false, next: () => tourStep(1), prev: () => tourStep(-1) };
+    const tour = { on: false, idx: 0, at: false, leg: null, wait: 0, token: 0, doors: false };
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lamp = new THREE.PointLight(0xffe2b8, 0, 16, 1); scene.add(lamp); // ضوء خافت يرافق الزائر في الداخل
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+    function buildTourStops() {
+      const g = info, e = P + 1.65, u = g.Y1 + 1.65, north = params.lionsAt === 'north';
+      tourStops = [
+        { position: V3(0, 2.7, g.zs + 9), target: V3(0, 3.1, g.zs + 1), fov: 46, lamp: 0,
+          ar: 'البوابة ولوحة الأسدين', he: 'השער ותבליט האריות',
+          noteAr: north ? 'بوابة بعقد مدبب متراجع. لوحة الأسدين معروضة الآن في موضعها الموثّق على المبنى الشمالي.' : 'أسدان متقابلان، رنك الظاهر بيبرس. الموضع الموثّق للوحة هو مدخل المبنى الشمالي.',
+          noteHe: north ? 'שער בקשת מחודדת. תבליט האריות מוצג כעת במיקומו המתועד, במבנה הצפוני.' : 'שני אריות, סמלו של ביברס. מיקומם המתועד: הכניסה למבנה הצפוני.' },
+        { position: V3(-0.6, e + 0.15, g.zn - 2.2), target: V3(1.6, 5.4, g.zf + 0.5), fov: 70, lamp: 0,
+          ar: 'الفناء: الدرج الخارجي والنخلة', he: 'החצר: המדרגות החיצוניות והדקל',
+          noteAr: 'درج مستقيم من 24 درجة بدروتين مصمتتين يصعد إلى بوابة الطابق العلوي، وفوقها القبة الصغيرة (صورة 0920).',
+          noteHe: 'מדרגות ישרות בנות 24 מדרגות בין מעקות אטומים אל שער הקומה העליונה, ומעליו הכיפה הקטנה (תצלום 0920).' },
+        { position: V3(g.xa - 0.9, e, g.zi1 - 3.3), target: V3(-g.xi + 0.6, P + 3.0, g.zi1 - 1.5), fov: 70, lamp: 0.6, hideUpper: true,
+          ar: 'قاعة القدس: القبو المتقاطع', he: 'אולם ירושלים: קמרון צולב',
+          noteAr: 'قاعة أرضية بقبو متقاطع وجدران كركار، استُخدمت لاحقاً قاعة عرض في المتحف.',
+          noteHe: 'אולם קרקע בקמרון צולב וקירות כורכר, ששימש לימים אולם תצוגה במוזיאון.' },
+        { position: V3(g.xa - 2.3, e, g.zSt + 0.1), target: V3(g.xb + 1.2, P + 2.5, g.zSt), fov: 58, lamp: 0.65, hideUpper: true,
+          ar: 'عتبة الدرج الداخلي', he: 'סף המדרגות הפנימיות',
+          noteAr: 'درج ضيق يصل الأرضي بالعلوي ثم بالسطح. تذكر المصادر سلماً إلى السطح استخدمه الجند؛ موضعه هنا تقديري.',
+          noteHe: 'מדרגות צרות אל הקומה העליונה והגג. המקורות מזכירים מדרגות לגג ששימשו חיילים; המיקום כאן משוער.' },
+        { position: V3(g.PX + 0.65, u - 0.35, g.zi1 - 2.85), target: V3(g.PX - 0.05, g.YT + 0.4, g.DZ + 0.1), fov: 76, lamp: 0.75, upper: true,
+          ar: 'حجرة القبة خلف البوابة', he: 'חדר הכיפה שמאחורי השער',
+          noteAr: 'القبة الصغيرة الظاهرة فوق برج البوابة في الصور. تصف الدراسة الأثرية حجرة صغيرة بقبة على مقرنصات.',
+          noteHe: 'הכיפה הקטנה הנראית בתצלומים מעל מגדל השער. המחקר מתאר חדר קטן בכיפה על מוקרנס.' }
+      ];
+      tourRoutes = [
+        [V3(0, e + 0.3, g.zs + 4), V3(0, e, g.zs + 1.2), V3(0, e, g.zn + 0.5), V3(0, e, g.zn - 0.9)],
+        [V3(-0.1, e, g.zf + 5), V3(g.GX, e, g.zf + 1.8), V3(g.GX, e, g.zi1 - 0.6), V3(g.GX, e, g.zV), V3(g.xb + 0.35, e, g.zV), V3(g.xa - 0.5, e, g.zV)],
+        [V3(g.xa - 1.7, e, g.zi1 - 4.1)],
+        [V3(g.xa - 0.5, e, g.zSt), V3(g.xs - 0.15, e, g.zSt), V3(g.xe, u, g.zSt), V3(g.xi - 0.5, u, g.zSt), V3(g.xi - 0.5, u, g.zV + 0.9 - 1.8), V3(g.xi - 0.9, u, g.zV), V3(g.c1 + 0.8, u, g.zV), V3(g.c1 - 0.45, u, g.zV)]
+      ];
+      if (tour.leg && tour.leg.route) tour.leg = Object.assign(makeLeg(tour.leg.from, tour.leg.to), { s: 0, startAt: tour.leg.s / tour.leg.len });
+      if (tour.leg && tour.leg.startAt !== undefined) { tour.leg.s = tour.leg.startAt * tour.leg.len; delete tour.leg.startAt; }
+      if (tour.on) showTourCard();
+    }
+
+    // مسار بزوايا مدوّرة لا يخرج عن خطوط المرور (منحنى Catmull قد يقصّ الجدران)
+    function roundedPath(pts) {
+      const out = [pts[0].clone()];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[i - 1], b = pts[i], c = pts[i + 1], da = a.distanceTo(b), dc = b.distanceTo(c), r = Math.min(0.4, da * 0.45, dc * 0.45);
+        const p = b.clone().lerp(a, r / da), q = b.clone().lerp(c, r / dc);
+        for (let j = 0; j <= 8; j++) { const t = j / 8; out.push(p.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(b, 2 * t * (1 - t)).addScaledVector(q, t * t)); }
+      }
+      out.push(pts[pts.length - 1].clone());
+      const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + out[i].distanceTo(out[i - 1]));
+      return { pts: out, cum, len: cum[cum.length - 1] };
+    }
+    function pathAt(path, s, out) {
+      s = Math.max(0, Math.min(path.len, s)); let i = 1;
+      while (i < path.cum.length - 1 && path.cum[i] < s) i++;
+      const d = path.cum[i] - path.cum[i - 1];
+      return out.copy(path.pts[i - 1]).lerp(path.pts[i], d > 0 ? (s - path.cum[i - 1]) / d : 0);
+    }
+    function makeLeg(from, to) {
+      const fwd = to > from, mid = tourRoutes[Math.min(from, to)].slice(); if (!fwd) mid.reverse();
+      return Object.assign(roundedPath([tourStops[from].position].concat(mid, [tourStops[to].position])), { route: true, from, to, s: 0, fov0: persp.fov, lamp0: lamp.intensity });
+    }
+    const _a = new THREE.Vector3(), _b = new THREE.Vector3(), tourRay = new THREE.Raycaster();
+    // هل الخط المستقيم من الكاميرا إلى المحطة خالٍ من العوائق؟
+    function clearLine(a, b) {
+      const d = a.distanceTo(b); if (d < 0.05) return true;
+      const list = []; Object.values(levels).forEach(l => { if (l.visible) l.children.forEach(m => list.push(m)); });
+      tourRay.camera = persp;
+      return [V3(0, 0, 0), V3(0.25, 0, 0), V3(-0.25, 0, 0), V3(0, 0.25, 0), V3(0, -0.25, 0), V3(0, 0, 0.25), V3(0, 0, -0.25)].every(o => {
+        _a.copy(a).add(o); _b.copy(b).add(o).sub(_a).normalize(); tourRay.set(_a, _b); tourRay.near = 0; tourRay.far = d;
+        return tourRay.intersectObjects(list).length === 0;
+      });
+    }
+
+    // اتجاه النظر بزاويتي سمت وميل حتى لا ينقلب عند الالتفاف
+    const look = { yaw: 0, pitch: 0, dist: 4 };
+    function readLook() { _a.copy(controls.target).sub(persp.position); look.dist = Math.max(1.2, _a.length()); _a.normalize(); look.yaw = Math.atan2(_a.x, _a.z); look.pitch = Math.asin(Math.max(-1, Math.min(1, _a.y))); }
+    function applyLook() { const c = Math.cos(look.pitch); controls.target.set(Math.sin(look.yaw) * c, Math.sin(look.pitch), Math.cos(look.yaw) * c).multiplyScalar(look.dist).add(persp.position); }
+    // مجال رؤية أوسع على الشاشات الطولية حتى لا تُقصّ المشاهد من الجانبين
+    const tourFov = s => Math.min(88, 2 * Math.atan(Math.tan(s.fov * Math.PI / 360) * Math.max(1, Math.min(1.8, 1.1 / aspect()))) * 180 / Math.PI);
+    function snapTo(i) {
+      const s = tourStops[i]; persp.position.copy(s.position); controls.target.copy(s.target); persp.fov = tourFov(s); lamp.intensity = s.lamp;
+      persp.updateProjectionMatrix(); lamp.position.copy(persp.position); tour.leg = null; tour.at = true; tour.wait = 0; readLook(); updateVisibility();
+    }
+
+    function beginTour() {
+      if (tour.on) return;
+      if (currentView !== '3d') setView('3d');
+      tour.on = true; tour.at = false; document.body.classList.add('touring');
+      persp.near = 0.12; persp.updateProjectionMatrix();
+      if (params.doorOpen < 75) { tour.doors = true; build(); } // الأبواب المغلقة تُفتح مؤقتاً دون تغيير السلايدر
+      if (getComputedStyle(document.getElementById('hud')).display === 'none') togglePanel('hud');
+    }
+    // الخروج التام: تعود الكاميرا وحالة الإظهار كما ضبطها المستخدم
+    function endTour() {
+      if (!tour.on) return;
+      tour.on = false; tour.leg = null; tour.at = false; tour.idx = 0; tour.token++; setPlay(false);
+      document.body.classList.remove('touring'); document.getElementById('tourFade').style.opacity = 0;
+      persp.near = 0.3; persp.fov = 42; persp.updateProjectionMatrix(); lamp.intensity = 0;
+      document.getElementById('tourCard').hidden = true;
+      if (tour.doors) { tour.doors = false; build(); }
+      updateVisibility();
+    }
+    function setPlay(v) {
+      tourParams.play = v; if (window.tourPlayCtl) window.tourPlayCtl.updateDisplay();
+      const b = document.getElementById('tourPlay'); b.textContent = v ? '❚❚' : '▶'; b.setAttribute('aria-label', v ? 'إيقاف الجولة | השהיה' : 'تشغيل الجولة | הפעלה');
+      document.getElementById('btntour').classList.toggle('active', tour.on);
+    }
+    function goTo(i) {
+      const prev = tour.idx, stop = tourStops[i]; tour.idx = i; tour.wait = 0; const token = ++tour.token;
+      showTourCard(); readLook();
+      if (tour.at && Math.abs(i - prev) === 1 && !reduceMotion) { tour.at = false; tour.leg = makeLeg(prev, i); updateVisibility(); return; }
+      tour.at = false; updateVisibility();
+      if (!reduceMotion && clearLine(persp.position, stop.position)) {
+        tour.leg = Object.assign(roundedPath([persp.position, stop.position]), { route: false, to: i, s: 0, fov0: persp.fov, lamp0: lamp.intensity });
+      } else { // يفصلنا جدار عن المحطة: تعتيم قصير بدل اختراقه
+        const f = document.getElementById('tourFade'); tour.leg = null; f.style.opacity = 1;
+        setTimeout(() => { if (token !== tour.token) return; snapTo(i); f.style.opacity = 0; }, 380);
+      }
+    }
+    function tourPlay(v) {
+      if (!v) { if (tour.leg) tour.leg.paused = true; setPlay(false); return; }
+      if (tour.leg) tour.leg.paused = false;
+      const fresh = !tour.on; beginTour(); setPlay(true);
+      if (fresh) goTo(0);
+      else if (tour.leg) return;                                   // متابعة من منتصف الطريق
+      else if (!tour.at) goTo(tour.idx);                           // عودة بعد تحريك يدوي
+      else goTo((tour.idx + 1) % tourStops.length);
+    }
+    function tourStep(d) {
+      if (!tour.on) { beginTour(); setPlay(false); goTo(d > 0 ? 0 : tourStops.length - 1); return; }
+      if (tour.leg && tour.leg.route) { // ضغط أثناء المشي: نقفز إلى المحطة المطلوبة بتعتيم إن لزم
+        tour.at = false;
+      }
+      goTo((tour.idx + d + tourStops.length) % tourStops.length);
+    }
+    // التحريك اليدوي (سحب أو تكبير) يلغي الجولة التلقائية في الحال
+    controls.addEventListener('start', () => {
+      if (!tour.on) return;
+      tour.token++; tour.leg = null; tour.at = false; document.getElementById('tourFade').style.opacity = 0;
+      setPlay(false); updateVisibility();
+    });
+
+    function tourTick(dt) {
+      if (!tour.on) return;
+      const leg = tour.leg, sp = tourParams.speed;
+      if (!leg) {
+        if (tour.at && tourParams.play && (tour.wait += dt * sp) > 7) { if (tour.idx < tourStops.length - 1) goTo(tour.idx + 1); else setPlay(false); }
+        return;
+      }
+      if (leg.paused) return;
+      const stop = tourStops[leg.to], left = leg.len - leg.s, vmax = (leg.route ? 1.9 : Math.max(2.5, leg.len / 4)) * sp;
+      const slow = leg.route ? 1 - 0.8 * Math.min(1, (leg.turn || 0) / 1.2) : 1; // نتمهّل عند المنعطفات حتى يلحق النظر
+      leg.s = Math.min(leg.len, leg.s + dt * vmax * slow * Math.min(1, (leg.s + 0.2) / 1.4, (left + 0.12) / 1.6));
+      pathAt(leg, leg.s, persp.position);
+      const f = leg.len > 0 ? leg.s / leg.len : 1, near = !leg.route || left < 2.2;
+      if (near) _a.copy(stop.target).sub(stop.position); else { pathAt(leg, leg.s + 1.6, _a).sub(persp.position); _a.y *= 0.6; }
+      const dist = near ? _a.length() : 3; _a.normalize();
+      const k = 1 - Math.exp(-dt * 3 * sp), yaw = Math.atan2(_a.x, _a.z), pitch = Math.asin(_a.y);
+      const dy = Math.atan2(Math.sin(yaw - look.yaw), Math.cos(yaw - look.yaw)), dp = pitch - look.pitch;
+      const cap = 1.25 * sp * dt, lim = v => Math.max(-cap, Math.min(cap, v)); // حد أقصى لسرعة الالتفات
+      leg.turn = Math.abs(dy); look.yaw += lim(dy * k); look.pitch += lim(dp * k); look.dist += (dist - look.dist) * k; applyLook();
+      persp.fov = leg.fov0 + (tourFov(stop) - leg.fov0) * f; persp.updateProjectionMatrix();
+      lamp.intensity = leg.lamp0 + (stop.lamp - leg.lamp0) * f; lamp.position.copy(persp.position);
+      if (left < 0.004 && Math.abs(dy) + Math.abs(dp) < 0.004) snapTo(leg.to);
+    }
+    // المساعد الاختياري: يخفي الطابق العلوي مؤقتاً عند محطات الأرضي ولا يغيّر مفاتيح اللوحة
+    const tourHidesUpper = () => tour.on && tour.at && tourParams.autoVis && !!tourStops[tour.idx].hideUpper;
+
+    function showTourCard() {
+      const s = tourStops[tour.idx], put = (id, v) => { document.getElementById(id).textContent = v; };
+      document.getElementById('tourCard').hidden = false;
+      put('tourNum', (tour.idx + 1) + ' / ' + tourStops.length); put('tourTitle', s.ar); put('tourTitleHe', s.he); put('tourNote', s.noteAr); put('tourNoteHe', s.noteHe);
+      const off = s.upper && (!params.showUpper || !params.showRoof || !params.showVault);
+      put('tourWarn', off ? 'جزء من الطابق العلوي مخفي من لوحة التحكم | חלק מהקומה העליונה מוסתר בלוח הבקרה' : '');
+    }
+
+
+    // ============================================================
+    // 8ج) زوايا مطابقة للصور الأرشيفية الثلاث
+    // ============================================================
+    function setSun(a, e) { params.sunAzimuth = a; params.sunElevation = e; if (window.sunCtl) window.sunCtl.forEach(c => c.updateDisplay()); updateSun(); }
+    function photoView(id) {
+      setView('3d'); const g = info, v = {
+        '0920': [[4.6, 1.7, Math.min(g.zf + 15.9, g.zn - 2.2)], [0.9, 6.6, g.zf], 50], '0923': [[15.5, 1.7, g.zN - 17], [-0.6, 5.6, g.zN + 6], 42], '0972': [[-8.2, 1.7, g.zf + 7.4], [0.6, 7.0, g.zf - 0.5], 56]
+      }[id];
+      if (id === '0923') { photoSun = [params.sunAzimuth, params.sunElevation]; setSun(300, 40); } // شمس العصر من الشمال الغربي كما في الصورة
+      persp.position.set(...v[0]); controls.target.set(...v[1]); persp.fov = v[2]; persp.updateProjectionMatrix(); controls.update();
+    }
+
+    // ============================================================
+    // 9) لوحة التحكم
+    // ============================================================
+    updateClip(); updateSun(); build(); setView('3d');
+
+    const gui = new lil.GUI({ title: 'التحكم البارامتري | בקרה פרמטרית', width: 290 });
+    document.getElementById('stage').appendChild(gui.domElement); // اللوحة داخل المسرح فلا تتبع التمرير إلى المراجع
+    const f0 = gui.addFolder('كشف الداخل | חשיפת הפנים');
+    f0.add(params, 'showUpper').name('السقف والطابق العلوي').onChange(updateVisibility);
+    f0.add(params, 'showRoof').name('السقف والقباب').onChange(updateVisibility);
+    f0.add(params, 'showVault').name('الأقبية').onChange(updateVisibility);
+    f0.add(params, 'planLevel', { 'أرضي | קרקע': 'ground', 'علوي | עליונה': 'upper' }).name('طابق المسقط').onChange(applyClipping);
+    f0.add(params, 'showLabels').name('أسماء القاعات بالمسقط').onChange(updateVisibility);
+    const fT = gui.addFolder('جولة داخلية | סיור פנים');
+    window.tourPlayCtl = fT.add(tourParams, 'play').name('تشغيل / إيقاف الجولة').onChange(tourPlay);
+    fT.add(tourParams, 'next').name('المحطة التالية | הבאה');
+    fT.add(tourParams, 'prev').name('المحطة السابقة | הקודמת');
+    fT.add(tourParams, 'speed', 0.4, 2.5, 0.1).name('سرعة الجولة');
+    fT.add(tourParams, 'autoVis').name('إخفاء العلوي تلقائياً').onChange(updateVisibility);
+    const fP = gui.addFolder('مطابقة الصور | השוואה לתצלומים');
+    const shots = { a: () => photoView('0923'), b: () => photoView('0920'), c: () => photoView('0972') };
+    fP.add(shots, 'a').name('0923 الواجهة الشمالية'); fP.add(shots, 'b').name('0920 الدرج والبوابة'); fP.add(shots, 'c').name('0972 الواجهة الجانبية');
+    const f4 = gui.addFolder('المقطع | חתך');
+    f4.add(params, 'clipOffset', -20, 20, 0.05).name('إزاحة المقطع (م)').onChange(updateClip);
+    f4.add(params, 'clipAxis', { 'طولي | אורך': 'x', 'عرضي | רוחב': 'z' }).name('اتجاه المقطع').onChange(() => { updateClip(); if (sectionActive && currentView === 'front') setView('front'); });
+    const f3 = gui.addFolder('الشمس | שמש');
+    const cAz = f3.add(params, 'sunAzimuth', 0, 360, 1).name('سمت الشمس°').onChange(() => { photoSun = null; updateSun(); });
+    const cEl = f3.add(params, 'sunElevation', 3, 85, 1).name('ارتفاع الشمس°').onChange(() => { photoSun = null; updateSun(); });
+    window.sunCtl = [cAz, cEl];
+    f3.add(params, 'animateSun').name('تحريك الشمس');
+    const f1 = gui.addFolder('الأبعاد | מידות');
+    f1.add(params, 'courtD', 16, 22, 0.5).name('عمق الفناء (م)').onChange(build);
+    f1.add(params, 'hG', 4.8, 6.2, 0.1).name('ارتفاع الأرضي (م)').onChange(build);
+    f1.add(params, 'hU', 5.2, 6.8, 0.1).name('ارتفاع العلوي (م)').onChange(build);
+    f1.add(params, 'wallT', 0.9, 1.2, 0.05).name('سماكة الجدار (م)').onChange(build);
+    const f2 = gui.addFolder('الواجهات | חזיתות');
+    f2.add(params, 'lionsAt', { 'المدخل الجنوبي': 'south', 'المبنى الشمالي (موثّق)': 'north' }).name('موضع الأسدين').onChange(build);
+    f2.add(params, 'archK', 0.05, 0.4, 0.01).name('حدّة تدبّب القوس').onChange(build);
+    f2.add(params, 'voussoirs', 5, 11, 1).name('أحجار كل جانب').onChange(build);
+    f2.add(params, 'ablaq').name('حجر أبلق (لونان)').onChange(build);
+    f2.add(params, 'doorOpen', 0, 90, 1).name('فتح الأبواب°').onChange(build);
+    const f5 = gui.addFolder('الإظهار | תצוגה');
+    f5.add(params, 'showCourt').name('إظهار الفناء والأدراج').onChange(updateVisibility);
+    f5.add(params, 'wireframe').name('عرض هيكلي').onChange(build);
+
+    // إظهار/إخفاء اللوحتين على الجوال (على الشاشات الكبيرة تبقيان ظاهرتين دائماً)
+    function togglePanel(name) {
+      const open = !document.body.classList.contains('show-' + name);
+      ['hud', 'gui'].forEach(n => {
+        const on = n === name && open;
+        document.body.classList.toggle('show-' + n, on);
+        document.getElementById(n + 'Toggle').setAttribute('aria-expanded', on);
+      });
+    }
+    togglePanel('hud');
 
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      persp.aspect = aspect(); persp.updateProjectionMatrix(); fitOrtho();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    function animate() {
+    // دورة نهار كاملة في 24 ثانية: شروق من الشرق (90) وغروب في الغرب (270)
+    let last = performance.now(), dayT = null;
+    function animate(now) {
       requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
+      const dt = Math.min(0.1, Math.max(0, ((now || last) - last) / 1000)); last = now || last;
+      if (params.animateSun) {
+        if (dayT === null) dayT = Math.max(0, Math.min(1, (params.sunAzimuth - 90) / 180));
+        dayT = (dayT + dt / 24) % 1;
+        params.sunAzimuth = Math.round((90 + 180 * dayT) * 10) / 10;
+        params.sunElevation = Math.round((3 + 67 * Math.sin(Math.PI * dayT)) * 10) / 10;
+        cAz.updateDisplay(); cEl.updateDisplay(); updateSun();
+      } else dayT = null;
+      tourTick(dt); controls.update(); renderer.render(scene, camera);
     }
     animate();
+
+    // أزرار الواجهة تستدعي هذه الأسماء من خصائص onclick، لذلك نتيحها على مستوى الصفحة
+    Object.assign(window, { setView, togglePanel, toggleSection, tour, tourParams, tourPlay, tourStep });
+    }
+
+    // فحص المكتبات المحلية قبل البدء: رسالة واضحة في الصفحة وفي الـ console بدل ReferenceError
+    function startScene() {
+      const libs = [
+        ['three.min.js', () => typeof THREE !== 'undefined'],
+        ['OrbitControls.js', () => typeof THREE !== 'undefined' && typeof THREE.OrbitControls === 'function'],
+        ['lil-gui.min.js', () => typeof lil !== 'undefined' && typeof lil.GUI === 'function']
+      ];
+      const missing = libs.filter(l => !l[1]()).map(l => l[0]);
+      if (!missing.length) { initScene(); return; }
+      // بدون three.min.js يتعذر الحكم على OrbitControls.js لأنه يعتمد عليه
+      const noThree = missing[0] === 'three.min.js', names = noThree ? missing.filter(n => n !== 'OrbitControls.js') : missing;
+      console.error('[Qasr Al-Basha] 3D scene not started. Not loaded: ' + names.join(', ') + '. Put the file(s) in the same folder as index.html. Page address: ' + location.href);
+      document.querySelectorAll('#hud .btns button, #panelToggles button').forEach(b => { b.disabled = true; });
+      const box = document.createElement('div');
+      box.id = 'libError'; box.setAttribute('role', 'alert');
+      [['ar', 'تعذّر تشغيل النموذج: لم يُحمَّل الملف التالي'], ['he', 'המודל לא הופעל: הקובץ הבא לא נטען'], ['en', names.join('  ,  ')],
+       ['ar', 'ضع الملفات الأربعة في مجلد واحد، ثم افتح index.html من ذلك المجلد وليس من نافذة معاينة.'],
+       ['he', 'שימו את ארבעת הקבצים באותה תיקייה, ופתחו את index.html מתוכה ולא מחלון תצוגה מקדימה.'],
+       ['en', 'index.html  ·  three.min.js  ·  OrbitControls.js  ·  lil-gui.min.js']
+      ].forEach(([lang, text]) => {
+        const p = document.createElement('p'); p.lang = lang; p.dir = lang === 'en' ? 'ltr' : 'rtl'; p.textContent = text; box.appendChild(p);
+      });
+      document.getElementById('stage').appendChild(box);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startScene); else startScene();
+  </script>
+  <script>
+    // نصوص قسم المراجع بالعربية والعبرية، وزر التبديل بينهما (مستقل عن المشهد ثلاثي الأبعاد)
+    const refsText = {
+      ar: {
+        title: "المراجع والأمثلة المقارنة (20)",
+        sub: "מקורות ודוגמאות להשוואה (20)",
+        subLang: "he",
+        note: "المساحات والارتفاعات تقريبية. العلامة † تعني تقديراً منّا من عدد الطوابق أو الصور، لا رقماً منشوراً. المخططات تخطيطية وليست بمقياس رسم واحد. هذا القسم مرجع أرشيفي تفسيري، وليس مسحاً مطابقاً (1:1).",
+        legend: ["كتلة", "فناء", "ليوان أو عنصر رئيسي", "حديقة", "ماء"],
+        scale: "المقياس",
+        approx: "تقريبي",
+        principle: "المبدأ والمادة",
+        use: "التحوّل الوظيفي",
+        source: "المصدر",
+        back: "العودة إلى النموذج ↑",
+        plan: "مخطط تخطيطي: ",
+        toggle: "עברית",
+        toggleLabel: "הצגת קטע המקורות בעברית",
+        cards: [
+          { t: "قصر الباشا", loc: "غزة، فلسطين", era: "مملوكي، القرن 13 (يُنسب إلى بيبرس)، وعثماني", foot: "المبنى الشمالي نحو 237 م² والجنوبي نحو 130 م²", size: "طابقان، نحو 12 م †", pr: "كتلتان تتقابلان عبر فناء؛ كركار في الأسفل وحجر جيري في الأعلى، وأقبية متقاطعة وقبة صغيرة.", fn: "مقر حكم ← شرطة وسجن ← مدرسة ← متحف (2010) ← متضرر بشدة" },
+          { t: "دار إسعاف النشاشيبي", loc: "الشيخ جرّاح، القدس", era: "1922، الانتداب البريطاني (المعماري سبيرو خوري)", foot: "غير منشورة في مصادرنا", size: "3 طوابق، نحو 12 م †", pr: "فيلا بصالة وسطى تنتظم الغرف حولها بدل الفناء؛ حجر مقدسي وبلاط قاشاني على الواجهة.", fn: "بيت وصالون أدبي ← قنصليات ومؤسسات ← مكتبة ومركز ثقافي" },
+          { t: "مجمّعات مملوكية وعثمانية حول الحرم (المثال: المدرسة التنكزية)", loc: "البلدة القديمة، القدس", era: "مملوكي، 1328–1329", foot: "الصحن المسقوف نحو 10 × 10 م", size: "متعدد المستويات، نحو 10–12 م †", pr: "أربعة أواوين حول صحن بنافورة رخامية؛ مدخل بمقرنصات ودكاكين على الشارع تموّل الوقف.", fn: "مدرسة ← مقر قاضٍ ومحكمة ← المجلس الإسلامي ← تستخدمه القوات الإسرائيلية منذ 1967" },
+          { t: "قصور عبد الهادي", loc: "عرّابة، جنين، فلسطين", era: "عثماني، القرن 19", foot: "نحو 13 قصراً متجاوراً؛ المساحات غير منشورة في مصادرنا", size: "2–3 طوابق †، نحو 8–12 م †", pr: "بيت محصّن لقرية كرسي: بوابة تعلوها غرفة الشيخ، وأفنية متدرجة الخصوصية بحجر جيري محلي.", fn: "مقر عائلة حاكمة ← ترميم (2003–2006 لعدد من قصور الكراسي) ← مركز ثقافي ومركز أطفال" },
+          { t: "سراي ظاهر العمر / السراي القديمة", loc: "عكا، الجليل", era: "النصف الثاني من القرن 18 (تنسبه مصادر أخرى إلى الجزار)", foot: "غير منشورة في مصادرنا", size: "طابقان، نحو 9 م †", pr: "مبنى على ثلاث جهات من فناء مستطيل، ورواق علوي بعقود مدببة على أعمدة رشيقة، وسور يغلق الجهة الرابعة.", fn: "سراي وإدارة حكومية ← استعمالات عامة لاحقة" },
+          { t: "خان الوكالة", loc: "نابلس، فلسطين", era: "عثماني، القرن 17", foot: "غير منشورة في مصادرنا (24 غرفة فندقية اليوم)", size: "طابقان †، نحو 9 م †", pr: "فناء مستطيل تحيط به الحوانيت والمخازن وغرف المبيت؛ حجر نابلسي وجدران سميكة تلطّف الحرارة.", fn: "خان تجاري ← إهمال ← فندق ومركز ثقافي (ترميم بدعم اليونسكو والاتحاد الأوروبي)" },
+          { t: "قصر العظم", loc: "دمشق، سوريا", era: "عثماني، 1749", foot: "نحو 5500–6400 م² بحسب المصدر", size: "طابقان، نحو 10 م †", pr: "فصل الحرملك عن السلاملك بأفنية مستقلة وأواوين وبرك ماء؛ أبلق من حجر فاتح وداكن.", fn: "سكن الوالي ← المعهد الفرنسي ← متحف التقاليد الشعبية (1954)" },
+          { t: "قلعة صلاح الدين", loc: "القاهرة، مصر", era: "أيوبي، 1176–1183، وتوسعات مملوكية وعثمانية", foot: "مجمّع محصّن من قسمين، شمالي وجنوبي", size: "متعدد، أسوار نحو 10 م †", pr: "الدفاع يشكّل المخطط: سوران وأبراج مستديرة ومربعة تتبع طبوغرافيا التلّ؛ حجر جيري.", fn: "مقر الحكم ← ثكنة عسكرية ← متاحف وموقع تراثي (منذ 1983)" },
+          { t: "بيت السحيمي", loc: "القاهرة، مصر", era: "عثماني، 1648 و1796", foot: "نحو 2000 م²، والفناء أكثر من 200 م²", size: "عدة طوابق (نحو 115 فراغاً)، نحو 12 م †", pr: "تختبوش ومقعد يلتقطان الظل ونسيم الشمال؛ مشربيات تفصل العام عن الخاص.", fn: "بيت تاجر ثم شيخ ← ملك لجنة الآثار (1931) ← متحف ومركز إبداع" },
+          { t: "وكالة الغوري", loc: "القاهرة، مصر", era: "مملوكي متأخر، 1504–1505", foot: "نحو 1500 م²", size: "5 طوابق، نحو 18 م †", pr: "تكثيف رأسي حول فناء: طابقان حجريان للتجارة، وثلاثة من الطوب تضم 29 مسكناً ممتداً رأسياً.", fn: "نُزل تجاري ومساكن ← ترميم 2004 ← مشاغل فنانين وعروض" },
+          { t: "قصر الأمير طاز", loc: "القاهرة، مصر", era: "مملوكي، 1352", foot: "الموقع 4650 م²، والأرضي 3643 م²", size: "طابقان، نحو 12 م †", pr: "مقعد مفتوح وقاعات حول فناء كبير، قسّمه مبنى مدرسي في القرن 19؛ حجر جيري.", fn: "قصر ← مدرسة بنات (1873) ← مخزن ← مركز ثقافي (2005)" },
+          { t: "قصر بيت الدين", loc: "الشوف، لبنان", era: "عثماني، 1788–1818", foot: "طوله نحو 300 م، والميدان الخارجي 107 × 45 م", size: "طابقان، نحو 10 م †", pr: "تتابع من العام إلى الخاص عبر ثلاث أفنية على منحدر؛ حجر محلي وأقبية وفسيفساء.", fn: "مقر الإمارة ← مبنى حكومي عثماني ← مقر رئاسي صيفي ومتحف ومهرجان" },
+          { t: "خان الفرنج (الإفرنج)", loc: "عكا", era: "عثماني، النصف الثاني من القرن 16", foot: "فناء مربّع؛ المساحة غير منشورة في مصادرنا", size: "طابقان †، نحو 9 م †", pr: "طبقات فوق طبقات: خان عثماني على فناء الحي البندقي الصليبي، وحوله إضافات متأخرة.", fn: "مقر تجار فرنسيين حتى 1791 ← نُزل ومدرسة للفرنسيسكان ← ملك كنسي" },
+          { t: "قصر الحمراء", loc: "غرناطة، إسبانيا", era: "نصري، القرن 14 خصوصاً", foot: "فناء الريحان 36.6 × 23.5 م", size: "1–2، والبرج أعلى، برج قمارش 45 م", pr: "فناءان متعامدان بمحوري ماء، ورواق يؤطر البرج؛ كتلة خارجية صمّاء وداخل من الجص والزليج والخشب.", fn: "قصور بني نصر ← قصر ملكي قشتالي ← موقع تراثي ومتحف" },
+          { t: "قصر أحمد باي", loc: "قسنطينة، الجزائر", era: "عثماني متأخر، 1826–1835", foot: "نحو 5600 م²، و121 غرفة", size: "2–3 طوابق، نحو 10 م †", pr: "أروقة مظللة حول حديقتين وحوض وفناء تهوّي الغرف؛ أعمدة رخام وزليج معاد استعماله وجداريات.", fn: "قصر آخر البايات ← مقر عسكري فرنسي ← متحف وطني للفنون الشعبية" },
+          { t: "دار الأصرم", loc: "المدينة العتيقة، تونس", era: "حسيني، 1812–1819", foot: "نحو 2250 م²", size: "3 مستويات، نحو 12 م †", pr: "مدخل منكسر يحمي خصوصية الصحن؛ مخازن في الأسفل، والأسرة في الوسط، والضيوف في الأعلى.", fn: "بيت عائلة ← ملك البلدية (1964) ← مقر جمعية صيانة المدينة (1968)" },
+          { t: "قصر طوب قابي", loc: "إسطنبول، تركيا", era: "عثماني، منذ 1459", foot: "نحو 700,000 م² للمجمّع التاريخي", size: "غالباً لا يتجاوز طابقين، نحو 8 م †", pr: "أربعة أفنية متتابعة، وكل بوابة تضيّق حق الدخول؛ أجنحة منخفضة في حدائق بدل كتلة واحدة.", fn: "مقر السلطنة ← متحف (1924)" },
+          { t: "متحف كاستلفيكيو", loc: "فيرونا، إيطاليا", era: "1354–1356؛ تدخّل كارلو سكاربا منذ 1957", foot: "غير منشورة في مصادرنا (29 قاعة عرض)", size: "2–3 طوابق †، نحو 12 م †، والأبراج أعلى", pr: "قراءة الطبقات: فراغ مقصود بين القديم والجديد، وتمثال كانغراندي عند نقطة التقائهما؛ طوب وخرسانة وفولاذ.", fn: "قلعة ← ثكنات ← متحف (1928) ← إعادة تصميم متحفية" },
+          { t: "متحف كولومبا", loc: "كولونيا، ألمانيا", era: "2003–2007، بيتر تسومتور، فوق كنيسة قوطية مدمّرة", foot: "16 قاعة عرض؛ المساحة غير منشورة في مصادرنا", size: "طابقا عرض فوق الأطلال، نحو 12 م †", pr: "طوب رمادي يلتحم ببقايا الجدران؛ «جدار مرشِّح» مثقّب يمرّر الضوء والهواء، وفناء مكان المقبرة.", fn: "كنيسة ← دمار الحرب ← كنيسة صغيرة (1950) ← متحف (2007)" },
+          { t: "دير ومتحف سان ماركو", loc: "فلورنسا، إيطاليا", era: "1437–1443، ميكيلوتسو", foot: "44 خلية حول رواق؛ المساحة غير منشورة في مصادرنا", size: "طابقان، نحو 10 م †", pr: "رواق متناسب ينظّم الحياة، وفوقه خلايا متكررة لكل منها جدارية؛ جص أبيض وحجر بييترا سيرينا.", fn: "دير دومينيكاني ← نصب وطني ومتحف (1869)" }
+        ]
+      },
+      he: {
+        title: "מקורות ודוגמאות להשוואה (20)",
+        sub: "المراجع والأمثلة المقارنة (20)",
+        subLang: "ar",
+        note: "השטחים והגבהים משוערים. הסימן † מציין אומדן שלנו לפי מספר הקומות או תצלומים, ולא נתון שפורסם. התוכניות סכמטיות ואינן בקנה מידה אחיד. מדור זה הוא מקור ארכיוני פרשני, ולא מדידה מדויקת (1:1).",
+        legend: ["גוש בנוי", "חצר", "ליוואן או אלמנט מרכזי", "גן", "מים"],
+        scale: "קנה מידה",
+        approx: "משוער",
+        principle: "עיקרון וחומר",
+        use: "גלגול השימוש",
+        source: "מקור",
+        back: "חזרה למודל ↑",
+        plan: "תוכנית סכמטית: ",
+        toggle: "العربية",
+        toggleLabel: "عرض قسم المراجع بالعربية",
+        cards: [
+          { t: "ארמון הפאשה (קסר אל-באשא)", loc: "עזה, פלסטין", era: "ממלוכי, המאה ה-13 (מיוחס לביברס), ועות׳מאני", foot: "המבנה הצפוני כ-237 מ״ר והדרומי כ-130 מ״ר", size: "שתי קומות, כ-12 מ׳ †", pr: "שני גושים הניצבים זה מול זה משני צידי חצר; כורכר למטה ואבן גיר למעלה, קמרונות צולבים וכיפה קטנה.", fn: "מושב שלטון ← משטרה וכלא ← בית ספר ← מוזיאון (2010) ← ניזוק קשות" },
+          { t: "דאר אסעאף א-נשאשיבי", loc: "שייח׳ ג׳ראח, ירושלים", era: "1922, תקופת המנדט הבריטי (האדריכל ספירו ח׳ורי)", foot: "לא פורסם במקורות שלנו", size: "3 קומות, כ-12 מ׳ †", pr: "וילה עם אולם מרכזי שסביבו מסודרים החדרים במקום חצר; אבן ירושלמית ואריחי קאשאני בחזית.", fn: "בית וסלון ספרותי ← קונסוליות ומוסדות ← ספרייה ומרכז תרבות" },
+          { t: "מתחמים ממלוכיים ועות׳מאניים סביב אל-חרם (הדוגמה: המדרסה א-תנכזיה)", loc: "העיר העתיקה, ירושלים", era: "ממלוכי, 1328–1329", foot: "החצר המקורה כ-10 × 10 מ׳", size: "רב-מפלסי, כ-10–12 מ׳ †", pr: "ארבעה איוואנים סביב חצר עם מזרקת שיש; כניסה עם מוקרנס וחנויות לרחוב שמימנו את ההקדש.", fn: "מדרסה ← מושב קאדי ובית דין ← המועצה המוסלמית ← בשימוש כוחות ישראליים מאז 1967" },
+          { t: "ארמונות עבד אל-האדי", loc: "עראבה, ג׳נין, פלסטין", era: "עות׳מאני, המאה ה-19", foot: "כ-13 ארמונות סמוכים; השטחים לא פורסמו במקורות שלנו", size: "2–3 קומות †, כ-8–12 מ׳ †", pr: "בית מבוצר בכפר כס: שער שמעליו חדר השייח׳, וחצרות בדרגות פרטיות עולות, מאבן גיר מקומית.", fn: "מושב משפחה שלטת ← שיקום (2003–2006 בכמה מארמונות כפרי הכס) ← מרכז תרבות ומרכז לילדים" },
+          { t: "סראיית ט׳אהר אל-עומר / הסראיה הישנה", loc: "עכו, הגליל", era: "המחצית השנייה של המאה ה-18 (מקורות אחרים מייחסים לאל-ג׳זאר)", foot: "לא פורסם במקורות שלנו", size: "שתי קומות, כ-9 מ׳ †", pr: "מבנה בשלושה צדדים של חצר מלבנית, אכסדרה עליונה בקשתות מחודדות על עמודים דקים, וחומה הסוגרת את הצד הרביעי.", fn: "סראיה ומנהל ממשלתי ← שימושים ציבוריים מאוחרים" },
+          { t: "ח׳אן אל-וכאלה", loc: "שכם, פלסטין", era: "עות׳מאני, המאה ה-17", foot: "לא פורסם במקורות שלנו (24 חדרי מלון כיום)", size: "שתי קומות †, כ-9 מ׳ †", pr: "חצר מלבנית מוקפת חנויות, מחסנים וחדרי לינה; אבן שכמית וקירות עבים הממתנים את החום.", fn: "ח׳אן מסחרי ← הזנחה ← מלון ומרכז תרבות (שיקום בתמיכת אונסק״ו והאיחוד האירופי)" },
+          { t: "ארמון אל-עט׳ם", loc: "דמשק, סוריה", era: "עות׳מאני, 1749", foot: "כ-5500–6400 מ״ר, לפי המקור", size: "שתי קומות, כ-10 מ׳ †", pr: "הפרדה בין החרמליק לסלאמליק בחצרות עצמאיות, איוואנים ובריכות מים; אבלק מאבן בהירה וכהה.", fn: "מגורי המושל ← המכון הצרפתי ← מוזיאון המסורות העממיות (1954)" },
+          { t: "מצודת צלאח א-דין", loc: "קהיר, מצרים", era: "איובי, 1176–1183, והרחבות ממלוכיות ועות׳מאניות", foot: "מתחם מבוצר בן שני חלקים, צפוני ודרומי", size: "משתנה, חומות כ-10 מ׳ †", pr: "ההגנה מעצבת את התוכנית: שתי חומות ומגדלים עגולים ומרובעים העוקבים אחר פני הגבעה; אבן גיר.", fn: "מושב שלטון ← בסיס צבאי ← מוזיאונים ואתר מורשת (מאז 1983)" },
+          { t: "בית א-סוחיימי", loc: "קהיר, מצרים", era: "עות׳מאני, 1648 ו-1796", foot: "כ-2000 מ״ר, והחצר יותר מ-200 מ״ר", size: "כמה קומות (כ-115 חללים), כ-12 מ׳ †", pr: "תח׳תבוש ומקעד הלוכדים צל ורוח צפונית; משרביות מפרידות בין הציבורי לפרטי.", fn: "בית סוחר ואחר כך שייח׳ ← בבעלות הוועדה לעתיקות (1931) ← מוזיאון ומרכז יצירה" },
+          { t: "וכאלת אל-ע׳ורי", loc: "קהיר, מצרים", era: "ממלוכי מאוחר, 1504–1505", foot: "כ-1500 מ״ר", size: "5 קומות, כ-18 מ׳ †", pr: "ציפוף אנכי סביב חצר: שתי קומות אבן למסחר, ושלוש קומות לבנים עם 29 דירות הנמשכות לגובה.", fn: "אכסניית סוחרים ודירות ← שיקום 2004 ← סדנאות אמנים ומופעים" },
+          { t: "ארמון האמיר טאז", loc: "קהיר, מצרים", era: "ממלוכי, 1352", foot: "השטח 4650 מ״ר, וקומת הקרקע 3643 מ״ר", size: "שתי קומות, כ-12 מ׳ †", pr: "מקעד פתוח ואולמות סביב חצר גדולה, שחולקה במאה ה-19 על ידי מבנה בית ספר; אבן גיר.", fn: "ארמון ← בית ספר לבנות (1873) ← מחסן ← מרכז תרבות (2005)" },
+          { t: "ארמון בית א-דין", loc: "השוף, לבנון", era: "עות׳מאני, 1788–1818", foot: "אורכו כ-300 מ׳, והכיכר החיצונית 107 × 45 מ׳", size: "שתי קומות, כ-10 מ׳ †", pr: "רצף מהציבורי לפרטי דרך שלוש חצרות על מדרון; אבן מקומית, קמרונות ופסיפסים.", fn: "מושב האמירות ← מבנה ממשל עות׳מאני ← מעון קיץ נשיאותי, מוזיאון ופסטיבל" },
+          { t: "ח׳אן אל-פרנג׳ (אל-אפרנג׳)", loc: "עכו", era: "עות׳מאני, המחצית השנייה של המאה ה-16", foot: "חצר מרובעת; השטח לא פורסם במקורות שלנו", size: "שתי קומות †, כ-9 מ׳ †", pr: "שכבות על גבי שכבות: ח׳אן עות׳מאני על חצר הרובע הוונציאני הצלבני, וסביבו תוספות מאוחרות.", fn: "מושב סוחרים צרפתים עד 1791 ← אכסניה ובית ספר פרנציסקני ← רכוש כנסייתי" },
+          { t: "ארמון אלהמברה", loc: "גרנדה, ספרד", era: "נצרי, בעיקר המאה ה-14", foot: "חצר ההדסים 36.6 × 23.5 מ׳", size: "1–2, והמגדל גבוה יותר, מגדל קומארס 45 מ׳", pr: "שתי חצרות ניצבות עם צירי מים, ואכסדרה הממסגרת את המגדל; גוש חיצוני אטום ופנים מטיח, זליג׳ ועץ.", fn: "ארמונות בני נצר ← ארמון מלכי קסטיליאני ← אתר מורשת ומוזיאון" },
+          { t: "ארמון אחמד ביי", loc: "קונסטנטין, אלג׳יריה", era: "עות׳מאני מאוחר, 1826–1835", foot: "כ-5600 מ״ר ו-121 חדרים", size: "2–3 קומות, כ-10 מ׳ †", pr: "אכסדרות מוצלות סביב שני גנים, בריכה וחצר המאווררים את החדרים; עמודי שיש, זליג׳ בשימוש חוזר וציורי קיר.", fn: "ארמון אחרון הביים ← מפקדה צבאית צרפתית ← מוזיאון לאומי לאמנויות עממיות" },
+          { t: "דאר אל-אסרם", loc: "המדינה העתיקה, תוניס", era: "חוסייני, 1812–1819", foot: "כ-2250 מ״ר", size: "3 מפלסים, כ-12 מ׳ †", pr: "כניסה שבורה השומרת על פרטיות החצר; מחסנים למטה, המשפחה באמצע והאורחים למעלה.", fn: "בית משפחה ← רכוש העירייה (1964) ← מושב האגודה לשימור המדינה (1968)" },
+          { t: "ארמון טופקאפי", loc: "איסטנבול, טורקיה", era: "עות׳מאני, מאז 1459", foot: "כ-700,000 מ״ר למתחם ההיסטורי", size: "לרוב לא יותר משתי קומות, כ-8 מ׳ †", pr: "ארבע חצרות עוקבות, וכל שער מצמצם את זכות הכניסה; ביתנים נמוכים בגנים במקום גוש אחד.", fn: "מושב הסולטנות ← מוזיאון (1924)" },
+          { t: "מוזיאון קסטלווקיו", loc: "ורונה, איטליה", era: "1354–1356; התערבות קרלו סקארפה מ-1957", foot: "לא פורסם במקורות שלנו (29 אולמות תצוגה)", size: "2–3 קומות †, כ-12 מ׳ †, והמגדלים גבוהים יותר", pr: "קריאת השכבות: מרווח מכוון בין הישן לחדש, ופסל קנגרנדה בנקודת המפגש ביניהם; לבנים, בטון ופלדה.", fn: "מצודה ← קסרקטין ← מוזיאון (1928) ← עיצוב מוזיאלי מחדש" },
+          { t: "מוזיאון קולומבה", loc: "קלן, גרמניה", era: "2003–2007, פטר צומתור, מעל כנסייה גותית הרוסה", foot: "16 אולמות תצוגה; השטח לא פורסם במקורות שלנו", size: "שתי קומות תצוגה מעל החורבות, כ-12 מ׳ †", pr: "לבנים אפורות המתאחות עם שרידי הקירות; ״קיר מסנן״ מחורר המעביר אור ואוויר, וחצר במקום בית הקברות.", fn: "כנסייה ← הרס המלחמה ← קפלה (1950) ← מוזיאון (2007)" },
+          { t: "מנזר ומוזיאון סן מרקו", loc: "פירנצה, איטליה", era: "1437–1443, מיקלוצו", foot: "44 תאים סביב הקלויסטר; השטח לא פורסם במקורות שלנו", size: "שתי קומות, כ-10 מ׳ †", pr: "קלויסטר מידתי המארגן את החיים, ומעליו תאים חוזרים שבכל אחד ציור קיר; טיח לבן ואבן פייטרה סרנה.", fn: "מנזר דומיניקני ← אתר לאומי ומוזיאון (1869)" }
+        ]
+      }
+    };
+    (function initRefsLang() {
+      const sec = document.getElementById('references-section'), btn = document.getElementById('refsLang');
+      const cards = Array.from(sec.querySelectorAll('.ref-card'));
+      const all = (q, v) => sec.querySelectorAll(q).forEach(n => { n.textContent = v; });
+      let lang = 'ar';
+      function setLang(l) {
+        const t = refsText[l], other = l === 'ar' ? 'he' : 'ar';
+        // نثبّت البطاقة الظاهرة في مكانها لأن أطوال النصوص تختلف بين اللغتين
+        const keep = cards.find(c => c.getBoundingClientRect().bottom > 80), y0 = keep.getBoundingClientRect().top;
+        lang = l; sec.lang = l; sec.dir = 'rtl';
+        sec.querySelector('#refs-title').textContent = t.title;
+        const sub = sec.querySelector('.he'); sub.textContent = t.sub; sub.lang = t.subLang;
+        sec.querySelector('.refs-note').textContent = t.note;
+        sec.querySelectorAll('.legend span').forEach((n, i) => { n.textContent = t.legend[i]; });
+        all('.k-scale', t.scale); all('.k-approx', t.approx); all('.k-principle', t.principle); all('.k-use', t.use); all('.src', t.source); all('.back a', t.back);
+        cards.forEach((c, i) => {
+          const d = t.cards[i], put = (q, v) => { c.querySelector(q).textContent = v; };
+          put('.v-title', d.t); put('.v-loc', d.loc); put('.v-era', d.era); put('.v-foot', d.foot); put('.v-size', d.size); put('.v-pr', d.pr); put('.v-fn', d.fn);
+          c.querySelector('svg').setAttribute('aria-label', t.plan + d.t);
+        });
+        btn.textContent = t.toggle; btn.lang = other; btn.setAttribute('aria-label', t.toggleLabel);
+        if (window.scrollY > sec.offsetTop) window.scrollBy({ top: keep.getBoundingClientRect().top - y0, behavior: 'instant' });
+      }
+      btn.addEventListener('click', () => setLang(lang === 'ar' ? 'he' : 'ar'));
+    })();
   </script>
 </body>
 </html>
