@@ -1,19 +1,77 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>بيت الليوان المعماري 3D | בית ליוואן</title>
   <style>
-    body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #1e272e; }
-    #hud { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.94); padding: 12px 16px; border-radius: 10px; z-index: 10; box-shadow: 0 4px 15px rgba(0,0,0,0.2); max-width: 310px; }
-    #hud h3 { margin: 0 0 8px; font-size: 15px; color: #1e272e; }
-    .btns { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-    button { border: none; background: #2c3e50; color: #fff; padding: 6px 9px; border-radius: 5px; cursor: pointer; font-size: 11px; }
-    button:hover, button.active { background: #c0392b; }
-    #dims { font-size: 11.5px; color: #333; background: #f4f1ea; padding: 7px 10px; border-radius: 6px; border-right: 3px solid #b59b72; line-height: 1.6; }
-    /* منع تداخل لوحة lil-gui مع صندوق المعلومات */
-    .lil-gui.root { top: 14px !important; left: 14px !important; right: auto !important; max-height: calc(100vh - 28px); overflow-y: auto; z-index: 20; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #262c32;
+    }
+    #hud {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(244, 240, 232, 0.95);
+      padding: 12px 16px;
+      border-radius: 10px;
+      z-index: 10;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.22);
+      max-width: 320px;
+      border: 1px solid #c9beac;
+    }
+    #hud h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #262c32;
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    button {
+      border: none;
+      background: #363e47;
+      color: #f4f0e8;
+      padding: 6px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    button:hover,
+    button.active {
+      background: #7a6b58;
+    }
+    #dims {
+      font-size: 11.5px;
+      color: #2b3036;
+      background: #eae4d9;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border-right: 3px solid #7a6b58;
+      line-height: 1.6;
+    }
+    .lil-gui.root {
+      top: 14px !important;
+      left: 14px !important;
+      right: auto !important;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      z-index: 20;
+      --background-color: #f4f0e8;
+      --text-color: #262c32;
+      --title-background-color: #363e47;
+      --title-text-color: #f4f0e8;
+      --widget-color: #d8cfc0;
+      --hover-color: #c7bba8;
+      --focus-color: #7a6b58;
+      --number-color: #262c32;
+    }
   </style>
   <script src="three.min.js"></script>
   <script src="OrbitControls.js"></script>
@@ -23,83 +81,180 @@
   <div id="hud">
     <h3>بيت الليوان التقليدي | בית ליוואן</h3>
     <div class="btns">
-      <button onclick="setView('3d')">منظور 3D</button>
-      <button onclick="setView('plan')">مسقط (תוכנית)</button>
-      <button onclick="setView('front')">واجهة (חזית)</button>
+      <button id="btn-3d" class="active" onclick="setView('3d')">منظور 3D</button>
+      <button id="btn-plan" onclick="setView('plan')">مسقط (תוכנית)</button>
+      <button id="btn-front" onclick="setView('front')">واجهة (חזית)</button>
       <button id="secBtn" onclick="toggleSection()">مقطع (חתך)</button>
     </div>
     <div id="dims"></div>
   </div>
+
   <script>
+    let currentView = '3d';
+    let sectionActive = false;
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbe6f0);
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(12, 10, 14);
+    scene.background = new THREE.Color(0xdcd6cb);
+    scene.fog = new THREE.FogExp2(0xdcd6cb, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(13, 9.5, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.localClippingEnabled = true;
     document.body.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.target.set(0, 2.2, 0);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);
-    sun.position.set(12, 20, 14);
+    const ambientLight = new THREE.AmbientLight(0xf3eee6, 0.55);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xe6e2da, 0x5c6268, 0.45);
+    scene.add(hemiLight);
+
+    const sun = new THREE.DirectionalLight(0xf5ece0, 1.15);
+    sun.position.set(14, 22, 15);
     sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 80;
+    const sCam = 22;
+    sun.shadow.camera.left = -sCam;
+    sun.shadow.camera.right = sCam;
+    sun.shadow.camera.top = sCam;
+    sun.shadow.camera.bottom = -sCam;
+    sun.shadow.bias = -0.0005;
     scene.add(sun);
 
     const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.5);
-    let sectionActive = false;
 
-    // خامة حجرية إجرائية خفيفة بدون صور خارجية
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#e5dccb'; ctx.fillRect(0,0,128,128);
-    ctx.strokeStyle = '#cbbba0'; ctx.lineWidth = 2;
-    for(let y=0; y<128; y+=32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(128,y); ctx.stroke(); }
-    for(let x=0; x<128; x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,128); ctx.stroke(); }
-    const stoneTex = new THREE.CanvasTexture(cv);
-    stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping; stoneTex.repeat.set(4, 3);
-    stoneTex.minFilter = THREE.LinearMipmapLinearFilter;
-    stoneTex.magFilter = THREE.LinearFilter;
-    stoneTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    function makeStoneTexture(baseHex, mortarHex, repeatX, repeatY) {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
 
-    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85, side: THREE.DoubleSide });
-    const archMat = new THREE.MeshStandardMaterial({ color: 0xc5b293, roughness: 0.7, side: THREE.DoubleSide });
-    const vaultMat = new THREE.MeshStandardMaterial({ color: 0xf2ece1, roughness: 0.9, side: THREE.DoubleSide });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x9c8970, roughness: 0.8 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: 0.3 });
+      const rows = 8;
+      const rowH = 256 / rows;
+      ctx.strokeStyle = mortarHex;
+      ctx.lineWidth = 2;
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xc8b994 }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+      for (let r = 0; r < rows; r++) {
+        const y = r * rowH;
+        const offset = (r % 2) * 32;
+        for (let x = -32; x < 256; x += 64) {
+          const shade = ((r * 17 + x * 13) % 11) - 5;
+          ctx.fillStyle = shade > 0 ? 'rgba(255,252,245,0.06)' : 'rgba(45,52,58,0.05)';
+          ctx.fillRect(x + offset + 1, y + 1, 62, rowH - 2);
+          ctx.strokeRect(x + offset, y, 64, rowH);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    const wallTex = makeStoneTexture('#e3dcd0', '#b7ada0', 4, 3);
+    const trimTex = makeStoneTexture('#cfc6b8', '#989085', 2, 2);
+
+    const stoneMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88, side: THREE.DoubleSide });
+    const archMat = new THREE.MeshStandardMaterial({ map: trimTex, color: 0xd5cdc0, roughness: 0.76, side: THREE.DoubleSide });
+    const vaultMat = new THREE.MeshStandardMaterial({ color: 0xebe6dd, roughness: 0.9, side: THREE.DoubleSide });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x5d646b, roughness: 0.86 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x2c333a, roughness: 0.25, metalness: 0.25 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x23282d, roughness: 0.55, metalness: 0.65 });
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0xcbc4b8, roughness: 0.95 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
     const house = new THREE.Group();
     scene.add(house);
 
-    const params = { liwanW: 4.6, sideW: 3.4, depth: 5.8, height: 4.5, wallT: 0.65, showVault: true, wireframe: false };
+    const params = {
+      liwanW: 4.6,
+      sideW: 3.4,
+      depth: 5.8,
+      height: 4.5,
+      wallT: 0.65,
+      showVault: true,
+      showBenches: true,
+      showVoussoirs: true,
+      wireframe: false,
+      clipOffset: 0.5,
+      sunAzimuth: 40,
+      sunElevation: 48
+    };
+
+    function updateClip() {
+      clipPlane.constant = params.clipOffset;
+    }
+
+    function updateSun() {
+      const az = THREE.MathUtils.degToRad(params.sunAzimuth);
+      const el = THREE.MathUtils.degToRad(params.sunElevation);
+      const r = 28;
+      const horiz = r * Math.cos(el);
+      sun.position.set(horiz * Math.sin(az), r * Math.sin(el), horiz * Math.cos(az));
+      const lowFactor = 1 - Math.max(0, (35 - params.sunElevation) / 35);
+      sun.intensity = 0.7 + 0.55 * lowFactor;
+      const skyHex = lowFactor < 0.45 ? 0xcfc7bc : 0xdcd6cb;
+      sun.color.setHex(lowFactor < 0.45 ? 0xe7d6c3 : 0xf5ece0);
+      scene.background.setHex(skyHex);
+      scene.fog.color.setHex(skyHex);
+    }
 
     function setView(v) {
-      if (v === '3d') camera.position.set(12, 10, 14);
-      if (v === 'plan') camera.position.set(0, 20, 0.1);
+      currentView = v;
+      document.getElementById('btn-3d').classList.toggle('active', v === '3d');
+      document.getElementById('btn-plan').classList.toggle('active', v === 'plan');
+      document.getElementById('btn-front').classList.toggle('active', v === 'front');
+
+      if (v === '3d') camera.position.set(13, 9.5, 15);
+      if (v === 'plan') camera.position.set(0, 22, 0.1);
       if (v === 'front') camera.position.set(0, 3.2, 16);
-      controls.target.set(0, 2, 0); controls.update();
+      controls.target.set(0, 2.2, 0);
+      controls.update();
     }
 
     function toggleSection() {
       sectionActive = !sectionActive;
       document.getElementById('secBtn').classList.toggle('active', sectionActive);
       const planes = sectionActive ? [clipPlane] : [];
-      [stoneMat, archMat, vaultMat, floorMat, glassMat].forEach(m => m.clippingPlanes = planes);
+      [stoneMat, archMat, vaultMat, floorMat, glassMat, ironMat].forEach(m => (m.clippingPlanes = planes));
+    }
+
+    function roundVal(n) {
+      return Math.round(n * 100) / 100;
     }
 
     function build() {
-      while (house.children.length) house.remove(house.children[0]);
-      [stoneMat, archMat, vaultMat].forEach(m => m.wireframe = params.wireframe);
+      params.height = THREE.MathUtils.clamp(params.height, params.liwanW * 0.78, params.liwanW * 1.35);
+      params.depth = THREE.MathUtils.clamp(params.depth, params.liwanW * 1.0, params.liwanW * 1.85);
 
-      const totW = params.liwanW + params.sideW * 2, d = params.depth, h = params.height, t = params.wallT;
+      while (house.children.length) house.remove(house.children[0]);
+      [stoneMat, archMat, vaultMat].forEach(m => (m.wireframe = params.wireframe));
+
+      const totW = params.liwanW + params.sideW * 2;
+      const d = params.depth;
+      const h = params.height;
+      const t = params.wallT;
       const archH = roundVal((params.liwanW / 2) * Math.sqrt(3));
 
       document.getElementById('dims').innerHTML =
@@ -107,67 +262,173 @@
         '• عرض الليوان: ' + params.liwanW + 'م | ارتفاع القوس: ' + archH + 'م<br>' +
         '• مساحة الليوان: ' + roundVal(params.liwanW * d) + 'م² | سماكة الجدار: ' + t + 'م';
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.8, 0.4, d + 1.6), floorMat);
-      base.position.set(0, 0.2, 0.4); base.receiveShadow = true; house.add(base);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 1.4, 0.4, d + 2.2), floorMat);
+      base.position.set(0, 0.2, 0.5);
+      base.receiveShadow = true;
+      house.add(base);
 
-      for (let i = 0; i < 2; i++) {
-        const st = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + 0.4 - i*0.3, 0.2, 0.5), archMat);
-        st.position.set(0, 0.1 + i*0.2, d/2 + 1.3 - i*0.4); house.add(st);
+      for (let i = 0; i < 3; i++) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + 1.0 - i * 0.35, 0.16, 0.42), archMat);
+        st.position.set(0, 0.08 + i * 0.16, d / 2 + 1.55 - i * 0.38);
+        st.castShadow = true;
+        st.receiveShadow = true;
+        house.add(st);
       }
 
+      const liwanFloor = new THREE.Mesh(new THREE.BoxGeometry(params.liwanW + t * 2, 0.08, d - t), floorMat);
+      liwanFloor.position.set(0, 0.44, 0);
+      liwanFloor.receiveShadow = true;
+      house.add(liwanFloor);
+
       const back = new THREE.Mesh(new THREE.BoxGeometry(totW, h, t), stoneMat);
-      back.position.set(0, h/2 + 0.4, -d/2 + t/2); back.castShadow = true; house.add(back);
+      back.position.set(0, h / 2 + 0.4, -d / 2 + t / 2);
+      back.castShadow = true;
+      back.receiveShadow = true;
+      house.add(back);
+
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.35, t + 0.12), archMat);
+      doorFrame.position.set(0, 1.57, -d / 2 + t / 2);
+      house.add(doorFrame);
+
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.15, t + 0.16), ironMat);
+      doorLeaf.position.set(0, 1.47, -d / 2 + t / 2);
+      house.add(doorLeaf);
 
       [-1, 1].forEach(s => {
-        const cx = s * (params.liwanW/2 + params.sideW/2);
+        const cx = s * (params.liwanW / 2 + params.sideW / 2);
+
         const wOut = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
-        wOut.position.set(s * (totW/2 - t/2), h/2 + 0.4, 0); wOut.castShadow = true; house.add(wOut);
+        wOut.position.set(s * (totW / 2 - t / 2), h / 2 + 0.4, 0);
+        wOut.castShadow = true;
+        wOut.receiveShadow = true;
+        house.add(wOut);
 
         const wIn = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), stoneMat);
-        wIn.position.set(s * (params.liwanW/2 + t/2), h/2 + 0.4, 0); wIn.castShadow = true; house.add(wIn);
+        wIn.position.set(s * (params.liwanW / 2 + t / 2), h / 2 + 0.4, 0);
+        wIn.castShadow = true;
+        wIn.receiveShadow = true;
+        house.add(wIn);
 
         const wFront = new THREE.Mesh(new THREE.BoxGeometry(params.sideW, h, t), stoneMat);
-        wFront.position.set(cx, h/2 + 0.4, d/2 - t/2); wFront.castShadow = true; house.add(wFront);
+        wFront.position.set(cx, h / 2 + 0.4, d / 2 - t / 2);
+        wFront.castShadow = true;
+        wFront.receiveShadow = true;
+        house.add(wFront);
 
-        // نافذة مزدوجة بإطار حجري
-        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, t + 0.08), archMat);
-        winFrame.position.set(cx, h*0.48 + 0.4, d/2 - t/2); house.add(winFrame);
-        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.5, t + 0.12), glassMat);
-        winGlass.position.set(cx, h*0.48 + 0.4, d/2 - t/2); house.add(winGlass);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.18, t + 0.34), archMat);
+        sill.position.set(cx, h * 0.48 - 0.55, d / 2 - t / 2 + 0.08);
+        house.add(sill);
 
-        // عمود وتاج حجري عند مدخل الليوان
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, h*0.55, 16), archMat);
-        col.position.set(s * (params.liwanW/2 - 0.15), (h*0.55)/2 + 0.4, d/2 - t/2); house.add(col);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.3, 0.65), archMat);
-        cap.position.set(s * (params.liwanW/2 - 0.15), h*0.55 + 0.4, d/2 - t/2); house.add(cap);
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.86, t + 0.12), archMat);
+        winFrame.position.set(cx, h * 0.48 + 0.4, d / 2 - t / 2);
+        house.add(winFrame);
+
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.56, t + 0.16), glassMat);
+        winGlass.position.set(cx, h * 0.48 + 0.4, d / 2 - t / 2);
+        house.add(winGlass);
+
+        for (let b = -1; b <= 1; b++) {
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.54, 8), ironMat);
+          bar.position.set(cx + b * 0.3, h * 0.48 + 0.4, d / 2 + 0.04);
+          house.add(bar);
+        }
+
+        const colX = s * (params.liwanW / 2 - 0.12);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.25, 0.62), archMat);
+        plinth.position.set(colX, 0.52, d / 2 - t / 2);
+        house.add(plinth);
+
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, h * 0.55 - 0.25, 18), archMat);
+        col.position.set(colX, (h * 0.55 + 0.25) / 2 + 0.4, d / 2 - t / 2);
+        col.castShadow = true;
+        house.add(col);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.3, 0.68), archMat);
+        cap.position.set(colX, h * 0.55 + 0.4, d / 2 - t / 2);
+        house.add(cap);
+
+        if (params.showBenches) {
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, d * 0.52), archMat);
+          bench.position.set(s * (params.liwanW / 2 - 0.35), 0.66, -0.3);
+          bench.castShadow = true;
+          bench.receiveShadow = true;
+          house.add(bench);
+        }
       });
 
-      // قوس الليوان المدبب
       const shape = new THREE.Shape();
-      const hw = params.liwanW/2, sy = h * 0.55;
-      shape.moveTo(-hw, 0); shape.lineTo(-hw, h); shape.lineTo(hw, h); shape.lineTo(hw, 0); shape.lineTo(hw, sy);
+      const hw = params.liwanW / 2;
+      const sy = h * 0.55;
+      shape.moveTo(-hw, 0);
+      shape.lineTo(-hw, h);
+      shape.lineTo(hw, h);
+      shape.lineTo(hw, 0);
+      shape.lineTo(hw, sy);
       shape.quadraticCurveTo(hw * 0.85, h * 0.88, 0, h * 0.93);
       shape.quadraticCurveTo(-hw * 0.85, h * 0.88, -hw, sy);
       shape.lineTo(-hw, 0);
-      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), archMat);
-      arch.position.set(0, 0.4, d/2 - t); arch.castShadow = true; house.add(arch);
 
-      // قبو متقاطع داخلي (Cross Vault)
-      if (params.showVault) {
-        const v1 = new THREE.Mesh(new THREE.CylinderGeometry(params.liwanW/2, params.liwanW/2, d - t, 24, 1, true, 0, Math.PI), vaultMat);
-        v1.rotation.z = Math.PI/2; v1.rotation.y = Math.PI/2;
-        v1.position.set(0, h*0.55 + 0.4, 0); house.add(v1);
+      const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), archMat);
+      arch.position.set(0, 0.4, d / 2 - t);
+      arch.castShadow = true;
+      arch.receiveShadow = true;
+      house.add(arch);
+
+      if (params.showVoussoirs) {
+        const count = 9;
+        for (let i = 0; i < count; i++) {
+          const tNorm = i / (count - 1);
+          const angle = Math.PI * (0.12 + 0.76 * tNorm);
+          const vx = Math.cos(angle) * (hw * 0.92);
+          const vy = 0.4 + sy + Math.sin(angle) * (h * 0.35);
+          const vMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.14), stoneMat);
+          vMesh.position.set(vx, vy, d / 2 + 0.04);
+          vMesh.rotation.z = angle - Math.PI / 2;
+          house.add(vMesh);
+        }
       }
 
-      // السقف المستوي + تصوينة حجرية
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.3, d + 0.2), stoneMat);
-      roof.position.set(0, h + 0.55, 0); roof.castShadow = true; house.add(roof);
-      const parapet = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.2, 0.45, 0.2), archMat);
-      parapet.position.set(0, h + 0.9, d/2); house.add(parapet);
+      if (params.showVault) {
+        const v1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(params.liwanW / 2, params.liwanW / 2, d - t, 28, 1, true, 0, Math.PI),
+          vaultMat
+        );
+        v1.rotation.z = Math.PI / 2;
+        v1.rotation.y = Math.PI / 2;
+        v1.position.set(0, h * 0.55 + 0.4, 0);
+        house.add(v1);
+
+        [-0.32, 0.32].forEach(frac => {
+          const rib = new THREE.Mesh(
+            new THREE.CylinderGeometry(params.liwanW / 2 - 0.02, params.liwanW / 2 - 0.02, 0.28, 24, 1, true, 0, Math.PI),
+            archMat
+          );
+          rib.rotation.z = Math.PI / 2;
+          rib.rotation.y = Math.PI / 2;
+          rib.position.set(0, h * 0.55 + 0.4, d * frac);
+          house.add(rib);
+        });
+      }
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.4, 0.32, d + 0.4), stoneMat);
+      roof.position.set(0, h + 0.56, 0);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
+      house.add(roof);
+
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.65, 0.16, d + 0.65), archMat);
+      cornice.position.set(0, h + 0.42, 0);
+      house.add(cornice);
+
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.35, 0.48, 0.24), archMat);
+      parapet.position.set(0, h + 0.92, d / 2 + 0.05);
+      parapet.castShadow = true;
+      house.add(parapet);
     }
 
-    function roundVal(n) { return Math.round(n * 100) / 100; }
     build();
+    updateSun();
+    updateClip();
 
     const gui = new lil.GUI({ title: 'التحكم البارامتري' });
     gui.add(params, 'liwanW', 3.2, 6.5, 0.1).name('عرض الليوان (م)').onChange(build);
@@ -176,14 +437,28 @@
     gui.add(params, 'height', 3.5, 6.2, 0.1).name('ارتفاع الطابق (م)').onChange(build);
     gui.add(params, 'wallT', 0.45, 1.0, 0.05).name('سماكة الحجر (م)').onChange(build);
     gui.add(params, 'showVault').name('إظهار القبو الداخلي').onChange(build);
+    gui.add(params, 'showBenches').name('مصاطب الليوان').onChange(build);
+    gui.add(params, 'showVoussoirs').name('أحجار القوس').onChange(build);
     gui.add(params, 'wireframe').name('عرض هيكلي').onChange(build);
+
+    const clipFolder = gui.addFolder('المقطع (חתך)');
+    clipFolder.add(params, 'clipOffset', -4.5, 4.5, 0.1).name('إزاحة القطع (م)').onChange(updateClip);
+
+    const sunFolder = gui.addFolder('حركة الشمس');
+    sunFolder.add(params, 'sunAzimuth', -180, 180, 1).name('السمت (درجة)').onChange(updateSun);
+    sunFolder.add(params, 'sunElevation', 5, 80, 1).name('الارتفاع (درجة)').onChange(updateSun);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
-    function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
     animate();
   </script>
 </body>
