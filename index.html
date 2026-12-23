@@ -97,10 +97,10 @@ $h = @'
       const totW = params.liwanW + params.sideW * 2, d = params.depth, h = params.height, t = params.wallT;
       const archH = roundVal((params.liwanW / 2) * Math.sqrt(3));
 
-      document.getElementById('dims').innerHTML =
-        <b>المعطيات المعمارية (حجر جيري):</b><br> +
-        • عرض الليوان: ${params.liwanW}م | ارتفاع القوس: ${archH}م<br> +
-        • مساحة الليوان: ${roundVal(params.liwanW * d)}م² | سماكة الجدار: ${t}م;
+    document.getElementById('dims').innerHTML =
+  '<b>المعطيات المعمارية (حجر جيري):</b><br>' +
+  '• عرض الليوان: ' + params.liwanW + 'م | ارتفاع القوس: ' + archH + 'م<br>' +
+  '• مساحة الليوان: ' + roundVal(params.liwanW * d) + 'م² | سماكة الجدار: ' + t + 'م';
 
       const base = new THREE.Mesh(new THREE.BoxGeometry(totW + 0.8, 0.4, d + 1.6), floorMat);
       base.position.set(0, 0.2, 0.4); base.receiveShadow = true; house.add(base);
